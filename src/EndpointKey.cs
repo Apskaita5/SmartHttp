@@ -29,7 +29,7 @@ namespace A5Soft.SmartHttp
         /// </summary>
         public readonly string Value;
 
-        private EndpointKey(string value) => Value = value;
+        private EndpointKey(string value) => Value = value.Trim().ToLowerInvariant();
 
         /// <summary>
         /// Derives an <see cref="EndpointKey"/> from a full request URI.

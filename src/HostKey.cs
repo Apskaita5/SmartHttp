@@ -26,7 +26,7 @@ namespace A5Soft.SmartHttp
         /// <summary>The canonical string form: <c>scheme://host[:port]</c>.</summary>
         public readonly string Value;
 
-        private HostKey(string value) => Value = value;
+        private HostKey(string value) => Value = value.Trim().ToLowerInvariant();
 
         /// <summary>
         /// Derives a <see cref="HostKey"/> from a request URI.

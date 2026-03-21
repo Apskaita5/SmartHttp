@@ -21,7 +21,7 @@ namespace A5Soft.SmartHttp
     /// decorrelated jitter, and a two-level circuit-breaker model.
     /// <para>
     /// <b>Designed as a DI singleton.</b>
-    /// Encapsulates a single <see cref="System.Net.Http.HttpClient"/> backed by a
+    /// Encapsulates a single <see cref="HttpClient"/> backed by a
     /// <see cref="SocketsHttpHandler"/> configured for proper connection management
     /// and DNS reset.
     /// </para>
@@ -55,24 +55,25 @@ namespace A5Soft.SmartHttp
     /// </summary>
     public sealed class AdaptiveRetryPolicy : IAsyncDisposable
     {
+        #region Fields
+
         private readonly HttpClient _httpClient;
-        private static readonly Random _rnd = new Random();
         private static readonly ConcurrentDictionary<string, string> _dnsDictionary =
-            new ConcurrentDictionary<string, string>();
+            new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Host-level state (circuit breaker for 429 / gateway errors / transport),
         /// keyed by <c>scheme://host[:port]</c>. Shared across all paths on the same origin.
         /// </summary>
-        private readonly ConcurrentDictionary<HostKey, HostState> _hostStates
-            = new ConcurrentDictionary<HostKey, HostState>();
+        private readonly ConcurrentDictionary<HostKey, HostState> _hostStates =
+            new ConcurrentDictionary<HostKey, HostState>();
 
         /// <summary>
         /// Per-path state (learner, statistics, 500-only circuit breaker),
         /// keyed by <c>scheme://host[:port]/path</c>.
         /// </summary>
-        private readonly ConcurrentDictionary<EndpointKey, EndpointState> _endpointStates
-            = new ConcurrentDictionary<EndpointKey, EndpointState>();
+        private readonly ConcurrentDictionary<EndpointKey, EndpointState> _endpointStates =
+            new ConcurrentDictionary<EndpointKey, EndpointState>();
 
         // ── policy configuration ──────────────────────────────────────────────
 
@@ -83,9 +84,9 @@ namespace A5Soft.SmartHttp
         /// Optional persistence manager. <see langword="null"/> when no
         /// <see cref="IStatePersister"/> was provided (in-memory-only mode).
         /// </summary>
-        private readonly PersistenceManager? _persistence;
+        private readonly PersistenceManager _persistence;
 
-        // ── construction ──────────────────────────────────────────────────────
+        #endregion
 
         /// <summary>
         /// Initialises the policy, creates the internal <see cref="System.Net.Http.HttpClient"/>,
@@ -137,46 +138,29 @@ namespace A5Soft.SmartHttp
 
         /// <summary>
         /// Constructs the long-lived <see cref="System.Net.Http.HttpClient"/> backed by
-        /// a <see cref="SocketsHttpHandler"/> configured for proper DNS reset and
-        /// connection pooling.
+        /// an <see cref="HttpClientHandler"/>.
         /// <para>
-        /// <b>Why <see cref="SocketsHttpHandler"/> instead of
-        /// <see cref="HttpClientHandler"/>?</b>
-        /// <see cref="SocketsHttpHandler"/> is the default handler on .NET Core 2.1+
-        /// and exposes <see cref="SocketsHttpHandler.PooledConnectionLifetime"/> which
-        /// forces a new TCP connection (and therefore a fresh DNS lookup) after the
-        /// specified interval. This is the recommended way to ensure DNS changes
-        /// propagate to a long-lived singleton client without disposing and recreating it.
+        /// <b>.NET Standard 2.1 constraint.</b>
+        /// <c>SocketsHttpHandler</c> (and its <c>PooledConnectionLifetime</c> property)
+        /// is a .NET Core / .NET 5+ type not available in .NET Standard. DNS reset is
+        /// therefore handled entirely via <see cref="ServicePointManager"/> in
+        /// <see cref="EnsureDnsReset"/>: <see cref="ServicePoint.ConnectionLeaseTimeout"/>
+        /// limits how long individual connections live, and
+        /// <see cref="ServicePoint.ConnectionLimit"/> caps concurrent connections per host.
+        /// Both are set once per host on first use.
         /// </para>
         /// </summary>
         private static HttpClient BuildHttpClient(RetryPolicyOptions options)
         {
-            var handler = new SocketsHttpHandler
+            var handler = new HttpClientHandler
             {
-                // Connections are reused for up to this duration, then discarded and
-                // re-established with a fresh DNS lookup. 5 minutes is a sensible
-                // default that balances DNS freshness against connection overhead.
-                PooledConnectionLifetime = options.PooledConnectionLifetime,
-
-                // Keep connections idle in the pool for up to 2 minutes.
-                // Prevents the pool from holding onto connections to endpoints that
-                // are no longer being called frequently.
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
-
-                // Limit the total number of open connections per endpoint to avoid
-                // exhausting ephemeral ports under burst traffic.
-                MaxConnectionsPerServer = options.MaxConnectionsPerServer,
-
-                // Automatically decompress responses to reduce payload size.
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+                UseCookies = false,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+                AllowAutoRedirect = false
             };
 
             return new HttpClient(handler)
             {
-                // Applies a global per-request timeout. Individual requests that do not
-                // specify their own timeout via CancellationToken will be cancelled after
-                // this duration. Using a CancellationTokenSource per-request is preferred
-                // for fine-grained control; this is the safety net.
                 Timeout = options.HttpClientTimeout
             };
         }
@@ -184,50 +168,54 @@ namespace A5Soft.SmartHttp
         // ── DNS reset ─────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Ensures that the <see cref="ServicePoint"/> for <paramref name="uri"/>
-        /// has a <see cref="ServicePoint.ConnectionLeaseTimeout"/> set so that
-        /// long-lived connections are periodically closed and re-established,
-        /// forcing DNS re-resolution.
+        /// Ensures that the <see cref="ServicePoint"/> for <paramref name="uri"/> has
+        /// its <see cref="ServicePoint.ConnectionLeaseTimeout"/> and
+        /// <see cref="ServicePoint.ConnectionLimit"/> configured on first use.
         /// <para>
-        /// Background: the .NET <see cref="ServicePointManager"/> can cache
-        /// connections indefinitely. If DNS changes (e.g. a blue/green deployment
-        /// or a failover), a singleton <see cref="System.Net.Http.HttpClient"/> will
-        /// keep talking to the old IP until its connections are torn down.
-        /// Setting <see cref="ServicePoint.ConnectionLeaseTimeout"/> limits how long
-        /// any single connection lives, ensuring the client will eventually pick up
-        /// new DNS records.
+        /// <b>Why this is necessary for a singleton <see cref="System.Net.Http.HttpClient"/>.</b>
+        /// By default the .NET <see cref="ServicePointManager"/> caches TCP connections
+        /// indefinitely. If DNS changes — e.g. a blue/green deployment rotates the IP
+        /// behind a hostname — the singleton client will keep talking to the stale IP
+        /// until all its connections are torn down. Setting
+        /// <see cref="ServicePoint.ConnectionLeaseTimeout"/> forces every connection
+        /// older than that interval to be closed after the current request completes,
+        /// so the next request opens a fresh connection and resolves DNS again.
+        /// </para>
+        /// <para>
+        /// <b>Connection limit.</b>
+        /// <see cref="ServicePoint.ConnectionLimit"/> caps the number of concurrent
+        /// connections to this host. The .NET default is 2 (inherited from HTTP/1.1
+        /// spec), which is far too low for any production workload. We set it to
+        /// <see cref="RetryPolicyOptions.MaxConnectionsPerServer"/> on first use.
+        /// </para>
+        /// <para>
+        /// Both settings are idempotent and O(1) after the first call per host
+        /// because <see cref="_dnsDictionary"/> short-circuits repeated lookups.
         /// </para>
         /// <para>
         /// Reference:
         /// https://blogs.msdn.microsoft.com/alazarev/2017/12/29/disposable-finalizers-and-httpclient/
         /// </para>
-        /// <para>
-        /// This call is idempotent and O(1) after the first call per base URL
-        /// because subsequent lookups are short-circuited by <see cref="_dnsDictionary"/>.
-        /// On .NET 5+ with <see cref="SocketsHttpHandler"/>, DNS reset is handled
-        /// by <see cref="SocketsHttpHandler.PooledConnectionLifetime"/> which is
-        /// more reliable; this method provides a fallback for environments that
-        /// may still use the legacy HTTP stack (HttpWebRequest / ServicePointManager).
-        /// </para>
         /// </summary>
-        /// <param name="uri">The request URI whose host's ServicePoint will be configured.</param>
         [DebuggerHidden]
         [DebuggerStepThrough]
-        private static void EnsureDnsReset(Uri uri)
+        private void EnsureDnsReset(Uri uri)
         {
-            // Build the base URL key: scheme://host[:port] — no path, no query.
             var port = uri.IsDefaultPort ? string.Empty : $":{uri.Port}";
             var baseUrl = $"{uri.Scheme}://{uri.Host}{port}";
 
-            // GetOrAdd is lock-free on the read path; the factory runs at most once
-            // per unique base URL and is idempotent even if it races.
             _dnsDictionary.GetOrAdd(baseUrl, _ =>
             {
                 var sp = ServicePointManager.FindServicePoint(uri);
-                // 60 seconds: connections older than this are closed after the current
-                // request completes, triggering a fresh TCP connection and DNS lookup.
-                sp.ConnectionLeaseTimeout = 60 * 1000;
-                return string.Empty;  // dummy value; ConcurrentDictionary requires non-null
+
+                // Force connections to be recycled after this interval, triggering
+                // a fresh DNS lookup on the next request to this host.
+                sp.ConnectionLeaseTimeout = _options.ConnectionLeaseTimeoutMs;
+
+                // Raise the per-host connection cap above the HTTP/1.1 default of 2.
+                sp.ConnectionLimit = _options.MaxConnectionsPerServer;
+
+                return string.Empty;
             });
         }
 
@@ -258,7 +246,7 @@ namespace A5Soft.SmartHttp
         /// <see cref="HttpRequestMessage"/>. The returned message must have an
         /// absolute <see cref="HttpRequestMessage.RequestUri"/>.
         /// </param>
-        /// <param name="cancellationToken">
+        /// <param name="ct">
         /// Token observed during both the HTTP send and the inter-retry delay.
         /// </param>
         /// <returns>
@@ -275,14 +263,13 @@ namespace A5Soft.SmartHttp
         /// <exception cref="RetryExhaustedException">
         /// Thrown when all attempts resulted in transport-level exceptions.
         /// </exception>
-        public async Task<HttpResponseMessage> ExecuteAsync(
+        public async Task<HttpResponse> ExecuteAsync(
             Func<HttpRequestMessage> requestFactory,
-            CancellationToken cancellationToken = default)
+            RequestOptions options = null, CancellationToken ct = default)
         {
             var firstRequest = requestFactory();
-            var requestUri = firstRequest.RequestUri
-                ?? throw new ArgumentException(
-                    "HttpRequestMessage.RequestUri must be an absolute URI.", nameof(requestFactory));
+            var requestUri = firstRequest.RequestUri ?? throw new ArgumentException(
+                "HttpRequestMessage.RequestUri must be an absolute URI.", nameof(requestFactory));
 
             // Resolve both keys and lazily create state buckets.
             var hostKey = HostKey.From(requestUri);
@@ -299,28 +286,52 @@ namespace A5Soft.SmartHttp
             // Path check second: a broken handler on this specific route.
             endpoint.CircuitBreaker.ThrowIfOpen();
 
+            var maxRetries = options?.MaxRetries ?? _options.MaxRetries;
+
             int attempt = 0;
             HttpRequestMessage currentRequest = firstRequest;
-            Exception? lastException = null;
+            Exception lastException = null;
+            int? lastResponseStatusCode = null;
+            string lastResponseBody;
 
-            while (attempt <= _options.MaxRetries)
+            long start = 0;
+            long end = 0;
+            DateTime startTime = DateTime.Now;
+
+            while (attempt <= maxRetries)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
+
+                start = Stopwatch.GetTimestamp();
+                end = 0;
+                startTime = DateTime.Now;
 
                 try
                 {
                     var response = await _httpClient.SendAsync(
-                        currentRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                        currentRequest, HttpCompletionOption.ResponseContentRead, ct);
 
-                    if (!ShouldRetryResponse(response))
+                    string responseContent;
+
+                    var isSuccess = response.IsSuccessStatusCode ||
+                        (options.RedirectIsValidResponse && response.StatusCode == HttpStatusCode.Found);
+                    if (isSuccess)
                     {
+                        responseContent = await response.ReadContentAsync(options?.ResponseEncoding, true);
+                        end = Stopwatch.GetTimestamp();
+
                         // Success — reset both breakers and record the outcome.
                         host.CircuitBreaker.RecordSuccess();
                         endpoint.CircuitBreaker.RecordSuccess();
                         endpoint.Stats.RecordSuccess(attempt);
                         endpoint.Learner.RecordOutcome(attempt, true, null);
-                        return response;
+                        return new HttpResponse(responseContent, response.GetCookies(),
+                            response.GetHeaders(), (int)response.StatusCode);
                     }
+
+                    responseContent = await response.ReadContentAsync(options?.ResponseEncoding, false);
+
+                    end = Stopwatch.GetTimestamp();
 
                     // ── route the failure to the correct circuit breaker ──────
                     //
@@ -337,46 +348,61 @@ namespace A5Soft.SmartHttp
                     endpoint.Stats.RecordFailure(response.StatusCode, attempt);
                     endpoint.Learner.RecordOutcome(attempt, false, response.StatusCode);
 
-                    if (attempt == _options.MaxRetries) return response;
+                    if (!ShouldRetryResponse(response)) throw new HttpRequestException(endpoint.ToString(),
+                        (int)response.StatusCode, responseContent, startTime, end - start);
+
+                    if (attempt == maxRetries) throw new HttpRequestException(endpoint.ToString(),
+                        (int)response.StatusCode, responseContent, startTime, end - start, maxRetries);
 
                     var delay = CalculateDelay(endpoint.Learner, attempt, retryAfter, response.StatusCode);
                     endpoint.Learner.TrackDelayUsed(attempt, delay);
 
                     Console.WriteLine(
-                        $"[{endpointKey}] Retry {attempt + 1}/{_options.MaxRetries} " +
+                        $"[{endpointKey}] Retry {attempt + 1}/{maxRetries + 1} " +
                         $"— Status {(int)response.StatusCode}, waiting {delay.TotalMilliseconds:F0} ms");
 
-                    await Task.Delay(delay, cancellationToken);
+                    await Task.Delay(delay, ct);
                 }
                 catch (HttpRequestException ex)
                 {
                     // Transport failure (DNS, TCP, TLS) → host breaker only.
                     // The path breaker is not involved: we never received any HTTP response.
+                    end = Stopwatch.GetTimestamp();
                     lastException = ex;
                     host.CircuitBreaker.RecordFailure();
                     endpoint.Stats.RecordException(attempt);
                     endpoint.Learner.RecordOutcome(attempt, false, null);
 
-                    if (attempt == _options.MaxRetries) throw;
+                    if (attempt == maxRetries) throw new HttpRequestException(endpoint.ToString(),
+                        startTime, end - start, maxRetries, ex);
 
                     var delay = CalculateDelay(endpoint.Learner, attempt, null, null);
                     endpoint.Learner.TrackDelayUsed(attempt, delay);
 
                     Console.WriteLine(
-                        $"[{endpointKey}] Retry {attempt + 1}/{_options.MaxRetries} " +
+                        $"[{endpointKey}] Retry {attempt + 1}/{maxRetries + 1} " +
                         $"— Exception: {ex.Message}, waiting {delay.TotalMilliseconds:F0} ms");
 
-                    await Task.Delay(delay, cancellationToken);
+                    await Task.Delay(delay, ct);
+                }
+                catch (Exception ex)
+                {
+                    if (ex is HttpRequestException) throw;
+
+                    // Other non transport failure (DNS, TCP, TLS). Cannot recover.
+                    // The path breaker is not involved: we never received any HTTP response.
+                    throw new HttpRequestException(endpoint.ToString(), startTime,
+                        Stopwatch.GetTimestamp() - start, ex);
                 }
 
                 attempt++;
 
-                if (attempt <= _options.MaxRetries)
+                if (attempt <= maxRetries)
                     currentRequest = requestFactory();
             }
 
-            throw new RetryExhaustedException(
-                $"[{endpointKey}] All {_options.MaxRetries} retries exhausted.", lastException);
+            throw new InvalidOperationException(
+                $"Impossible exception. [{endpointKey}] All {maxRetries} retries exhausted and went out of cycle.", lastException);
         }
 
         /// <summary>
@@ -428,7 +454,8 @@ namespace A5Soft.SmartHttp
             || r.StatusCode == HttpStatusCode.InternalServerError // 500
             || r.StatusCode == HttpStatusCode.BadGateway          // 502
             || r.StatusCode == HttpStatusCode.ServiceUnavailable  // 503
-            || r.StatusCode == HttpStatusCode.GatewayTimeout;     // 504
+            || r.StatusCode == HttpStatusCode.GatewayTimeout      // 504
+            || (int)r.StatusCode == 550;                         // 550
 
         /// <summary>
         /// Computes the delay before the next attempt using the three-tier priority:
@@ -459,11 +486,23 @@ namespace A5Soft.SmartHttp
         }
 
         /// <summary>
+        /// Thread-local <see cref="Random"/> instances.
+        /// <para>
+        /// <c>Random.Shared</c> is not available in .NET Standard 2.1 (introduced in
+        /// .NET 6). A <see cref="ThreadLocal{T}"/> gives each thread its own
+        /// <see cref="Random"/> seeded from <see cref="Guid.NewGuid"/> so that
+        /// concurrent callers produce independent jitter without lock contention.
+        /// </para>
+        /// </summary>
+        private static readonly ThreadLocal<Random> _rng =
+            new ThreadLocal<Random>(() => new Random(Guid.NewGuid().GetHashCode()));
+
+        /// <summary>
         /// Adds uniform random jitter in [0, <paramref name="d"/>].
         /// Used only for the <c>Retry-After</c> path.
         /// </summary>
         private static TimeSpan AddJitter(TimeSpan d) =>
-            TimeSpan.FromMilliseconds(_rnd.NextDouble() * d.TotalMilliseconds);
+            TimeSpan.FromMilliseconds(_rng.Value!.NextDouble() * d.TotalMilliseconds);
 
         /// <summary>
         /// Applies decorrelated jitter: <c>rand(BaseDelayMs, min(MaxDelayMs, base×3))</c>.
@@ -475,7 +514,7 @@ namespace A5Soft.SmartHttp
             var min = _options.BaseDelayMs;
             var cap = _options.MaxDelayMs;
             var prev = baseDelay.TotalMilliseconds;
-            var ms = _rnd.NextDouble() * (Math.Min(cap, prev * 3) - min) + min;
+            var ms = _rng.Value!.NextDouble() * (Math.Min(cap, prev * 3) - min) + min;
             return TimeSpan.FromMilliseconds(ms);
         }
 
@@ -600,23 +639,19 @@ namespace A5Soft.SmartHttp
         /// Returns the path-level (500) circuit state for the given URI, or
         /// <see langword="null"/> if the endpoint has not been seen yet.
         /// </summary>
-        public CircuitBreakerStateEnum? GetEndpointCircuitState(Uri uri)
-        {
-            if (_endpointStates.TryGetValue(EndpointKey.From(uri), out var ep))
-                return ep.CircuitBreaker.State;
-            return null;
-        }
+        public CircuitBreakerStateEnum? GetEndpointCircuitState(Uri uri) =>
+            _endpointStates.TryGetValue(EndpointKey.From(uri), out var ep)
+                ? (CircuitBreakerStateEnum?)ep.CircuitBreaker.State
+                : null;
 
         /// <summary>
         /// Returns the host-level (429 / gateway / transport) circuit state for the
         /// given URI, or <see langword="null"/> if the host has not been seen yet.
         /// </summary>
-        public CircuitBreakerStateEnum? GetHostCircuitState(Uri uri)
-        {
-            if (_hostStates.TryGetValue(HostKey.From(uri), out var h))
-                return h.CircuitBreaker.State;
-            return null;
-        }
+        public CircuitBreakerStateEnum? GetHostCircuitState(Uri uri) =>
+            _hostStates.TryGetValue(HostKey.From(uri), out var h)
+                ? (CircuitBreakerStateEnum?)h.CircuitBreaker.State
+                : null;
 
         /// <summary>
         /// Returns a combined diagnostic snapshot for every known endpoint and host.

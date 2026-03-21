@@ -1,0 +1,16 @@
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.exe
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.deps.json
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.runtimeconfig.json
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.runtimeconfig.dev.json
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\ref\TestServerSimulation.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\bin\Debug\net5.0\TestServerSimulation.pdb
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.csproj.AssemblyReference.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.GeneratedMSBuildEditorConfig.editorconfig
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.AssemblyInfoInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.AssemblyInfo.cs
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.csproj.CoreCompileInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\ref\TestServerSimulation.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.pdb
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\TestServerSimulation\obj\Debug\net5.0\TestServerSimulation.genruntimeconfig.cache
