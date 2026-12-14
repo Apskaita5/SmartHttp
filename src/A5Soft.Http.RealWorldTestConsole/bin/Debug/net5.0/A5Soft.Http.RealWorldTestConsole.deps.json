@@ -1,0 +1,36 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v5.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v5.0": {
+      "A5Soft.Http.RealWorldTestConsole/1.0.0": {
+        "dependencies": {
+          "A5Soft.Http": "1.0.0"
+        },
+        "runtime": {
+          "A5Soft.Http.RealWorldTestConsole.dll": {}
+        }
+      },
+      "A5Soft.Http/1.0.0": {
+        "runtime": {
+          "A5Soft.Http.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "A5Soft.Http.RealWorldTestConsole/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "A5Soft.Http/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
