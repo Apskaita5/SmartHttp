@@ -1,0 +1,53 @@
+{
+  "runtimeTarget": {
+    "name": ".NETStandard,Version=v2.1/",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETStandard,Version=v2.1": {},
+    ".NETStandard,Version=v2.1/": {
+      "A5Soft.Http.Logging.Dal/1.0.0": {
+        "dependencies": {
+          "A5Soft.DAL.Core": "1.0.0",
+          "A5Soft.Http": "1.0.0"
+        },
+        "runtime": {
+          "A5Soft.Http.Logging.Dal.dll": {}
+        }
+      },
+      "A5Soft.DAL.Core/1.0.0": {
+        "runtime": {
+          "lib/netstandard2.1/A5Soft.DAL.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "A5Soft.Http/1.0.0": {
+        "runtime": {
+          "A5Soft.Http.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "A5Soft.Http.Logging.Dal/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "A5Soft.DAL.Core/1.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-JKqXf2JLxqAir2j4cQbzJp6PuMaoY6nHRU9EpOpwkDIzrWPYlS293XSDxlRZMTdPDP/VLqTp2GhRp1z+Hr3zyg==",
+      "path": "a5soft.dal.core/1.0.0",
+      "hashPath": "a5soft.dal.core.1.0.0.nupkg.sha512"
+    },
+    "A5Soft.Http/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>A5Soft.Http</id>
+    <version>1.0.0</version>
+    <authors>Marius Dagys</authors>
+    <license type="expression">GPL-3.0-or-later</license>
+    <licenseUrl>https://licenses.nuget.org/GPL-3.0-or-later</licenseUrl>
+    <projectUrl>https://github.com/Apskaita5/SmartHttp</projectUrl>
+    <description>HttpClient wrapper: retries, uniform errors, timeouts, per-host throttling, streamed downloads, file forwarding and structured logging. No dependencies.</description>
+    <copyright>© Marius Dagys 2026</copyright>
+    <tags>http httpclient retry throttling rate-limit</tags>
+    <readme>README.md</readme>
+    <repository url="https://github.com/Apskaita5/SmartHttp" />
+    <dependencies>
+      <group targetFramework=".NETStandard2.1" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.dll" target="lib\netstandard2.1\A5Soft.Http.dll" />
+    <file src="C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.xml" target="lib\netstandard2.1\A5Soft.Http.xml" />
+    <file src="C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\README.md" target="\README.md" />
+  </files>
+</package>

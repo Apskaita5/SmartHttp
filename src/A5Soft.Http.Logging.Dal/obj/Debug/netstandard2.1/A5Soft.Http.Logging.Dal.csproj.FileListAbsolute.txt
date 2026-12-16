@@ -1,0 +1,14 @@
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.deps.json
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.pdb
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.pdb
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\bin\Debug\netstandard2.1\A5Soft.Http.xml
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.csproj.AssemblyReference.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.GeneratedMSBuildEditorConfig.editorconfig
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.AssemblyInfoInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.AssemblyInfo.cs
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.csproj.CoreCompileInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.csproj.CopyComplete
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Logging.Dal\obj\Debug\netstandard2.1\A5Soft.Http.Logging.Dal.pdb

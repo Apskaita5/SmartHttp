@@ -1,0 +1,123 @@
+{
+  "version": 3,
+  "targets": {
+    ".NETStandard,Version=v2.1": {
+      "A5Soft.DAL.Core/1.0.0": {
+        "type": "package",
+        "compile": {
+          "lib/netstandard2.1/A5Soft.DAL.Core.dll": {}
+        },
+        "runtime": {
+          "lib/netstandard2.1/A5Soft.DAL.Core.dll": {}
+        }
+      },
+      "A5Soft.Http/1.0.0": {
+        "type": "project",
+        "framework": ".NETStandard,Version=v2.1",
+        "compile": {
+          "bin/placeholder/A5Soft.Http.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/A5Soft.Http.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "A5Soft.DAL.Core/1.0.0": {
+      "sha512": "JKqXf2JLxqAir2j4cQbzJp6PuMaoY6nHRU9EpOpwkDIzrWPYlS293XSDxlRZMTdPDP/VLqTp2GhRp1z+Hr3zyg==",
+      "type": "package",
+      "path": "a5soft.dal.core/1.0.0",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "a5soft.dal.core.1.0.0.nupkg.sha512",
+        "a5soft.dal.core.nuspec",
+        "lib/netstandard2.1/A5Soft.DAL.Core.dll"
+      ]
+    },
+    "A5Soft.Http/1.0.0": {
+      "type": "project",
+      "path": "../A5Soft.Http/A5Soft.Http.csproj",
+      "msbuildProject": "../A5Soft.Http/A5Soft.Http.csproj"
+    }
+  },
+  "projectFileDependencyGroups": {
+    ".NETStandard,Version=v2.1": [
+      "A5Soft.DAL.Core >= 1.0.0",
+      "A5Soft.Http >= 1.0.0"
+    ]
+  },
+  "packageFolders": {
+    "C:\\Users\\progr\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft\\Xamarin\\NuGet\\": {}
+  },
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectUniqueName": "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http.Logging.Dal\\A5Soft.Http.Logging.Dal.csproj",
+      "projectName": "A5Soft.Http.Logging.Dal",
+      "projectPath": "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http.Logging.Dal\\A5Soft.Http.Logging.Dal.csproj",
+      "packagesPath": "C:\\Users\\progr\\.nuget\\packages\\",
+      "outputPath": "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http.Logging.Dal\\obj\\",
+      "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft\\Xamarin\\NuGet\\"
+      ],
+      "configFilePaths": [
+        "C:\\Users\\progr\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Xamarin.Offline.config"
+      ],
+      "originalTargetFrameworks": [
+        "netstandard2.1"
+      ],
+      "sources": {
+        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+        "https://api.nuget.org/v3/index.json": {}
+      },
+      "frameworks": {
+        "netstandard2.1": {
+          "targetAlias": "netstandard2.1",
+          "projectReferences": {
+            "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http\\A5Soft.Http.csproj": {
+              "projectPath": "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http\\A5Soft.Http.csproj"
+            }
+          }
+        }
+      },
+      "warningProperties": {
+        "warnAsError": [
+          "NU1605"
+        ]
+      }
+    },
+    "frameworks": {
+      "netstandard2.1": {
+        "targetAlias": "netstandard2.1",
+        "dependencies": {
+          "A5Soft.DAL.Core": {
+            "target": "Package",
+            "version": "[1.0.0, )"
+          }
+        },
+        "imports": [
+          "net461",
+          "net462",
+          "net47",
+          "net471",
+          "net472",
+          "net48"
+        ],
+        "assetTargetFallback": true,
+        "warn": true,
+        "frameworkReferences": {
+          "NETStandard.Library": {
+            "privateAssets": "all"
+          }
+        },
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\5.0.406\\RuntimeIdentifierGraph.json"
+      }
+    }
+  }
+}

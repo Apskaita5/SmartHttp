@@ -2,6 +2,29 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <Version>1.0.0</Version>
+    <Company>A5Soft</Company>
+    <Authors>Marius Dagys</Authors>
+    <Description>HttpClient wrapper: retries, uniform errors, timeouts, per-host throttling, streamed downloads, file forwarding and structured logging. No dependencies.</Description>
+    <Copyright>© Marius Dagys 2026</Copyright>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Apskaita5/SmartHttp</PackageProjectUrl>
+    <PackageTags>http;httpclient;retry;throttling;rate-limit</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <RepositoryUrl>https://github.com/Apskaita5/SmartHttp</RepositoryUrl>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <DocumentationFile>C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\A5Soft.Http.xml</DocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <DocumentationFile>C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\A5Soft.Http.xml</DocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
 </Project>

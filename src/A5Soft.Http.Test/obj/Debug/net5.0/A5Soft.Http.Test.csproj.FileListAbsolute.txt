@@ -606,3 +606,4 @@ C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Test\obj\Debug\ne
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Test\obj\Debug\net5.0\ref\A5Soft.Http.Test.dll
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Test\obj\Debug\net5.0\A5Soft.Http.Test.pdb
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Test\obj\Debug\net5.0\A5Soft.Http.Test.genruntimeconfig.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.Test\bin\Debug\net5.0\A5Soft.Http.xml

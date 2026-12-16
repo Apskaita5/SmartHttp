@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>A5Soft.Http.Logging.Dal</RootNamespace>
+    <Description>Stores A5Soft.Http request logs in a database through A5Soft.DAL, one database (file) per month.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="A5Soft.DAL.Core" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\A5Soft.Http\A5Soft.Http.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="A5Soft.Http.Logging.Dal.Tests" />
+  </ItemGroup>
+
+</Project>

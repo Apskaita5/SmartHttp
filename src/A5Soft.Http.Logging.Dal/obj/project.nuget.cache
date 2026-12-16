@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "n20otrwgFUfG9bzs4xOHPXAdhhp82UHpcUT+z5f0OKmAeTFNN5gzpHVupLtmTrvT8nzuRJ9qevmE/JKdXKgelQ==",
+  "success": true,
+  "projectFilePath": "C:\\D\\My Documents\\My Projects\\A5Soft\\SmartHttp\\src\\A5Soft.Http.Logging.Dal\\A5Soft.Http.Logging.Dal.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\progr\\.nuget\\packages\\a5soft.dal.core\\1.0.0\\a5soft.dal.core.1.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

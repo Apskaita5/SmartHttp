@@ -1,0 +1,11 @@
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.deps.json
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.pdb
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\bin\Release\netstandard2.1\A5Soft.Http.xml
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.csproj.AssemblyReference.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.GeneratedMSBuildEditorConfig.editorconfig
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.AssemblyInfoInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.AssemblyInfo.cs
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.csproj.CoreCompileInputs.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.dll
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http\obj\Release\netstandard2.1\A5Soft.Http.pdb

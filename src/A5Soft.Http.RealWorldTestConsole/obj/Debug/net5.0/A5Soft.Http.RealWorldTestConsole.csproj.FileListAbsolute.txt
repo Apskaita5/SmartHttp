@@ -36,3 +36,4 @@ C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.RealWorldTestCons
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.RealWorldTestConsole\obj\Debug\net5.0\ref\A5Soft.Http.RealWorldTestConsole.dll
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.RealWorldTestConsole\obj\Debug\net5.0\A5Soft.Http.RealWorldTestConsole.pdb
 C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.RealWorldTestConsole\obj\Debug\net5.0\A5Soft.Http.RealWorldTestConsole.genruntimeconfig.cache
+C:\D\My Documents\My Projects\A5Soft\SmartHttp\src\A5Soft.Http.RealWorldTestConsole\bin\Debug\net5.0\A5Soft.Http.xml

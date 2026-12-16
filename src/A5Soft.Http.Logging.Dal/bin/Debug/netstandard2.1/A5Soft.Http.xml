@@ -1,0 +1,2327 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>A5Soft.Http</name>
+    </assembly>
+    <members>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpAttemptContext">
+            <summary>
+            Everything known about a single request sent by the http service: what was sent, how the throttle
+            handled it, how long it took, what the server answered, the outcome and the retry decision.
+            One per request attempt (a file forwarding attempt has two: the download and the upload).
+            </summary>
+            <remarks>
+            <para>The service fills the context in while the request runs, on a single thread. Hooks receive it
+            at defined points: the throttle and the retry policy before the retry decision
+            (<see cref="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.NextDelay"/> not set yet), the logger after it, when the context no longer changes,
+            so it can be read later on another thread.</para>
+            </remarks>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Operation">
+            <summary>
+            The operation (call) the request belongs to.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Attempt">
+            <summary>
+            The attempt number within the operation (0 - the first attempt).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Leg">
+            <summary>
+            Which request of the attempt this is.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Method">
+            <summary>
+            The HTTP method, e.g. "GET".
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Url">
+            <summary>
+            The request URL, split into base URL, path, path template and query.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.IsIdempotent">
+            <summary>
+            Whether the HTTP method is idempotent (GET, HEAD, OPTIONS, TRACE, PUT, DELETE).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Options">
+            <summary>
+            The effective request options.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Priority">
+            <summary>
+            The priority of the request in the throttle queue.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.NotBefore">
+            <summary>
+            The request was not to be sent before this time (the retry delay of the previous attempt).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.StartedUtc">
+            <summary>
+            When the attempt started (before throttle admission).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ThrottleKey">
+            <summary>
+            The throttle key the request was counted against: the base URL, or the base URL and
+            the path template of an endpoint rule.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ThrottleRuleId">
+            <summary>
+            The id of the throttle rule applied.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ThrottleWait">
+            <summary>
+            How long the request waited for throttle admission.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ThrottleState">
+            <summary>
+            The state of the throttle key at admission or rejection.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ThrottleEstimate">
+            <summary>
+            The wait estimates of a request the throttle rejected; null otherwise.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.SentUtc">
+            <summary>
+            When the request was sent (after throttle admission); null if it was not sent.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.TimeToHeaders">
+            <summary>
+            The time from sending to receiving the response headers.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Duration">
+            <summary>
+            The time from sending to the end of the attempt (body read or transferred); excludes the throttle wait.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Response">
+            <summary>
+            What is known about the response; null if no response was received.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ErrorResponse">
+            <summary>
+            The text of a failed response (at most 1 MB was read), or of a response whose MIME type was rejected.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Outcome">
+            <summary>
+            The result of the request; null only while it runs, or if it broke off on a programming error.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Details">
+            <summary>
+            The full request and response details; set for failures and sampled successes when a logger
+            is configured (see <see cref="T:A5Soft.Http.Diagnostics.HttpLogPolicy"/>), null otherwise.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.NextDelay">
+            <summary>
+            The retry decision: the delay before the next attempt, or null if there is none.
+            Set on the attempt whose failure the decision was based on.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ResponseBodyText">
+            <summary>
+            The successful response text (string requests), for the log details.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Complete(A5Soft.Http.Diagnostics.Context.HttpOutcome)">
+            <summary>
+            Sets the outcome; the first outcome set wins.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails">
+            <summary>
+            The full details of a request and its response, captured for failed attempts and for
+            a sample of successful ones (see <see cref="T:A5Soft.Http.Diagnostics.HttpLogPolicy"/>). Values are not redacted.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails.RequestHeaders">
+            <summary>
+            All request headers including content headers (case insensitive names).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails.RequestCookies">
+            <summary>
+            The cookies sent with the request (from the Cookie header).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails.RequestBody">
+            <summary>
+            The request body (files and streams as placeholders).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails.ResponseBody">
+            <summary>
+            The response body: the text that was read, or a placeholder when the body was a stream.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpBodyInfo">
+            <summary>
+            A request or response body as captured for logging.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Kind">
+            <summary>
+            How the body is described.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.ContentType">
+            <summary>
+            The Content-Type of the body (with parameters), if any.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Length">
+            <summary>
+            The full length of the body: in characters for <see cref="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Text"/> and
+            <see cref="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Form"/> (also when the text was cut), in bytes (if known) otherwise.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Text">
+            <summary>
+            The body text, at most <see cref="P:A5Soft.Http.Diagnostics.HttpLogPolicy.MaxBodyChars"/> characters; null if not text.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.IsTruncated">
+            <summary>
+            Whether <see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Text"/> was cut to the limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Parts">
+            <summary>
+            The parts of a multipart body; empty otherwise.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.FromCapturedText(A5Soft.Http.Diagnostics.Context.HttpBodyKind,System.String,System.Int64,System.String)">
+            <summary>
+            For text that was cut while it was read: <paramref name="length"/> is the full length in characters.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpBodyKind">
+            <summary>
+            How a request or response body is described in <see cref="T:A5Soft.Http.Diagnostics.Context.HttpBodyInfo"/>.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.None">
+            <summary>
+            There is no body.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Text">
+            <summary>
+            The body is text (<see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Text"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Form">
+            <summary>
+            The body is application/x-www-form-urlencoded text (<see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Text"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Multipart">
+            <summary>
+            The body is multipart (<see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyInfo.Parts"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpBodyKind.Placeholder">
+            <summary>
+            The body is not captured (a file, a stream or binary data): only its type and length are known.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo">
+            <summary>
+            A part of a multipart body as captured for logging.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.Name">
+            <summary>
+            The form field name of the part, if any.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.FileName">
+            <summary>
+            The file name of a file part; null for other parts.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.IsFile">
+            <summary>
+            Whether the part is a file (its content is never captured).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.ContentType">
+            <summary>
+            The Content-Type of the part, if any.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.Length">
+            <summary>
+            The full length of the part: in characters if <see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.Text"/> is set, in bytes (if known) otherwise.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.Text">
+            <summary>
+            The text of a text part, at most <see cref="P:A5Soft.Http.Diagnostics.HttpLogPolicy.MaxBodyChars"/> characters;
+            null for files, streams and binary parts.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.IsTruncated">
+            <summary>
+            Whether <see cref="P:A5Soft.Http.Diagnostics.Context.HttpBodyPartInfo.Text"/> was cut to the limit.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpOperationContext">
+            <summary>
+            A single call to the http service (an operation) and all its attempts.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.OperationId">
+            <summary>
+            A unique id of the operation, shared by all its attempts.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.Kind">
+            <summary>
+            The kind of the operation.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.StartedUtc">
+            <summary>
+            When the operation started.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.Attempts">
+            <summary>
+            All requests sent (or rejected by the throttle) so far, in order.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.Succeeded">
+            <summary>
+            Whether the operation succeeded; null while it runs.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.Duration">
+            <summary>
+            The total duration of the operation; null while it runs.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.TotalRetryDelay">
+            <summary>
+            The total time spent waiting between attempts (retry delays).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.TotalThrottleWait">
+            <summary>
+            The total time requests waited for throttle admission.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOperationContext.LastAttempt">
+            <summary>
+            The last request of the operation, if any.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpOperationKind">
+            <summary>
+            The kind of an http operation (a single call to the http service).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOperationKind.Send">
+            <summary>
+            IHttpService.SendAsync: the response is read as a string.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOperationKind.SendCustom">
+            <summary>
+            <see cref="M:A5Soft.Http.IHttpService.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>: the response is read by a custom method.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOperationKind.Download">
+            <summary>
+            <see cref="M:A5Soft.Http.IHttpService.DownloadAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.IO.Stream}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>: the response is copied to a target stream.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOperationKind.Forward">
+            <summary>
+            <see cref="M:A5Soft.Http.IHttpService.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)"/>: a download is uploaded in a single streaming pass.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpOutcome">
+            <summary>
+            The result of a single request. Further data (status codes, headers, throttling estimates)
+            is on the <see cref="T:A5Soft.Http.Diagnostics.Context.HttpAttemptContext"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Kind">
+            <summary>
+            What happened.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.IsSuccess">
+            <summary>
+            Whether the request succeeded.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.IsTransient">
+            <summary>
+            Whether the failure might go away when the request is repeated.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.BlamesServer">
+            <summary>
+            Whether the server is responsible for the failure (status code, timeout, network, TLS);
+            decides whether the throttle advisor is asked.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Exception">
+            <summary>
+            The exception behind the outcome (timeout, network, TLS, target); null otherwise.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Detail">
+            <summary>
+            A human readable reason: why the MIME type was rejected, why the throttle rejected
+            the request, etc.; null if there is nothing to add.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Cause">
+            <summary>
+            For <see cref="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Interrupted"/>: the download attempt whose failure broke the upload.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpOutcome.ToString">
+            <inheritdoc />
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind">
+            <summary>
+            What happened to a single request (see <see cref="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Kind"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Success">
+            <summary>
+            The server answered with an expected status code and the response was processed.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.StatusCode">
+            <summary>
+            The server answered with a status code that is not expected (after translation).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Timeout">
+            <summary>
+            The request timed out (client timeout, attempt timeout or no data while reading the body).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Network">
+            <summary>
+            A network level failure (DNS, refused or reset connection, connection dropped while reading).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Tls">
+            <summary>
+            A TLS handshake or server certificate validation failure.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Throttled">
+            <summary>
+            The throttle rejected the request because it could not be sent within the maximum throttle wait;
+            nothing was sent.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.ContentType">
+            <summary>
+            The response MIME type was not allowed (file forwarding).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Target">
+            <summary>
+            Writing the response to the download target failed (disk full, access denied, etc.).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Interrupted">
+            <summary>
+            The upload of a forwarded file was broken off because the download failed
+            (see <see cref="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.Cause"/>); not the upload server's fault.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Cancelled">
+            <summary>
+            The caller cancelled the operation.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo">
+            <summary>
+            Throttling instructions a server sent with a response: Retry-After and the rate limit headers
+            (RateLimit-Limit/-Remaining/-Reset, the structured RateLimit header and the X-RateLimit-* variants).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.Limit">
+            <summary>
+            The request budget of the current window, if the server sent it.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.Remaining">
+            <summary>
+            The requests left in the current window, if the server sent it.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.ResetUtc">
+            <summary>
+            When the current window resets, if the server sent it.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.RetryAfter">
+            <summary>
+            How long the server asked to wait (Retry-After), counted from when the response arrived.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.Policy">
+            <summary>
+            The raw RateLimit-Policy header, if any (kept for analysis).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.From(System.Net.Http.HttpResponseMessage)">
+            <summary>
+            Gets the throttling instructions of a response, or null if it has none.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.ToResetTime(System.Double,System.DateTimeOffset)">
+            <summary>
+            A reset value is either a number of seconds (the standard) or, as some servers send it,
+            a Unix time in seconds or milliseconds.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpRateLimitInfo.ParseStructuredHeader(System.String,System.Nullable{System.Double}@,System.Nullable{System.Double}@,System.Nullable{System.Double}@)">
+            <summary>
+            Parses the structured RateLimit header: "limit=100, remaining=50, reset=30" (older drafts)
+            or "\"default\";r=50;t=30" (newer drafts).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpRequestLeg">
+            <summary>
+            Which request of an operation attempt a context describes.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpRequestLeg.Single">
+            <summary>
+            The only request of an attempt (send and download operations).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpRequestLeg.Download">
+            <summary>
+            The download request of a file forwarding attempt.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Context.HttpRequestLeg.Upload">
+            <summary>
+            The upload request of a file forwarding attempt.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpResponseInfo">
+            <summary>
+            What is known about the response of a request (the headers part; the body is in
+            <see cref="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.ErrorResponse"/> and <see cref="P:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails.ResponseBody"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.StatusCode">
+            <summary>
+            The status code as returned by the server.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.TranslatedStatusCode">
+            <summary>
+            The status code after translation by the request options (see
+            <see cref="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.ReasonPhrase">
+            <summary>
+            The reason phrase sent by the server, if any.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.HttpVersion">
+            <summary>
+            The HTTP version of the response, e.g. "1.1".
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.ContentType">
+            <summary>
+            The MIME type of the response body, without parameters, if any.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.ContentLength">
+            <summary>
+            The length of the response body in bytes, if known (not known e.g. for a decompressed body).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.RateLimit">
+            <summary>
+            Throttling instructions sent by the server (Retry-After, rate limit headers), or null if none.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.Headers">
+            <summary>
+            All response headers including content headers and Set-Cookie (case insensitive names);
+            null unless a logger is configured for the request.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.Cookies">
+            <summary>
+            Cookies set by the response (excluding deleted ones); null unless a logger is configured.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpResponseInfo.DeletedCookies">
+            <summary>
+            Names of the cookies the response deleted; null unless a logger is configured.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Context.HttpUrlInfo">
+            <summary>
+            A request URL split into the parts used for throttling and logging.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.Url">
+            <summary>
+            The full URL as sent.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.BaseUrl">
+            <summary>
+            Lower case "scheme://host[:port]" (the port only if it is not the default one).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.Path">
+            <summary>
+            The path (escaped as in the URL), e.g. "/orders/12345".
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.PathTemplate">
+            <summary>
+            The path with id segments replaced by "{id}", e.g. "/orders/{id}". A segment is an id if it consists
+            of digits only, is a GUID, or is a hex string of 16 characters or more. A trailing '/' is removed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.Query">
+            <summary>
+            The query parameters (unescaped), in their order; a name may occur more than once.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.ToString">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.NormalizeBaseUrl(System.String,System.String)">
+            <summary>
+            Normalizes a base URL given by a user (e.g. "https://Host.com:443/") to the <see cref="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.BaseUrl"/> form.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.NormalizePathTemplate(System.String)">
+            <summary>
+            Normalizes a path template given by a user: a leading '/', no trailing '/'.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy">
+            <summary>
+            The default retry policy: exponential backoff (1 s, 2 s, 4 s ... with ±20% jitter) honouring the server's
+            Retry-After, limited by <see cref="P:A5Soft.Http.IHttpRequestOptions.Retries"/> and <see cref="P:A5Soft.Http.IHttpRequestOptions.MaxRetryDelay"/>.
+            </summary>
+            <remarks>
+            <para>No retry when: the request succeeded; the failure is not transient; the throttle rejected
+            the request (a retry would join the same queue); the retries are used up; a non idempotent request
+            failed on the network level and <see cref="P:A5Soft.Http.IHttpRequestOptions.RetryNonIdempotentRequests"/> is not set;
+            or the server asked (Retry-After) for a longer wait than <see cref="P:A5Soft.Http.IHttpRequestOptions.MaxRetryDelay"/>
+            (the caller gets <see cref="P:A5Soft.Http.HttpException.RetryNoSoonerThan"/> instead).</para>
+            </remarks>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy.Instance">
+            <summary>
+            The shared instance (the policy has no state).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy.GetRetryDelay(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy.GetBackoff(System.Int32)">
+            <summary>
+            Gets the exponential backoff delay: 1 s, 2 s, 4 s, ... with ±20% jitter.
+            </summary>
+            <param name="attempt">next attempt count (1 for the first retry)</param>
+            <returns>the delay before the attempt specified</returns>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.HttpLogPolicy">
+            <summary>
+            What an <see cref="T:A5Soft.Http.Diagnostics.IHttpLogger"/> wants captured.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.HttpLogPolicy.DefaultMaxBodyChars">
+            <summary>
+            The default of <see cref="P:A5Soft.Http.Diagnostics.HttpLogPolicy.MaxBodyChars"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.HttpLogPolicy.SuccessDetailSampleRate">
+            <summary>
+            The share (0 to 1) of successful requests whose full details (<see cref="!:HttpAttemptDetails"/>)
+            are captured; failed requests always get them. Default: 0.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.HttpLogPolicy.MaxBodyChars">
+            <summary>
+            The maximum number of characters of request and response body text captured; longer text is cut
+            and marked (<see cref="!:HttpBodyInfo.IsTruncated"/>). Default: 16384.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.IHttpLogger">
+            <summary>
+            Receives the data of every request sent and of every operation, e.g. to store it
+            for analysis (see <see cref="P:A5Soft.Http.IHttpRequestOptions.Logger"/>; null - no logging).
+            </summary>
+            <remarks>
+            <para>The methods are called synchronously on the thread that ran the request, from many threads
+            at once: an implementation must be thread safe and fast (e.g. put the context in a queue and
+            write it on a background task). The contexts no longer change once passed to the logger.</para>
+            <para>Values are passed as they are: redacting secrets (Authorization headers, cookies, tokens in
+            query strings, passwords in forms) is the logger's responsibility.</para>
+            <para>An exception thrown by a logger is written to <see cref="T:System.Diagnostics.Trace"/> and
+            otherwise ignored; it never breaks a call.</para>
+            </remarks>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.IHttpLogger.Policy">
+            <summary>
+            What to capture; null - the <see cref="T:A5Soft.Http.Diagnostics.HttpLogPolicy"/> defaults. Read once per request.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.IHttpLogger.LogAttempt(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            Called once for every request sent or rejected by the throttle (each leg of a file forwarding
+            attempt), after the retry decision.
+            </summary>
+            <param name="attempt">the complete request context</param>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.IHttpLogger.LogOperation(A5Soft.Http.Diagnostics.Context.HttpOperationContext)">
+            <summary>
+            Called once per operation, when it ends: success, final failure, cancellation or a programming error.
+            </summary>
+            <param name="operation">the complete operation context with all its attempts</param>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.IHttpRetryPolicy">
+            <summary>
+            Decides whether and when a failed request is retried within the same call
+            (see <see cref="P:A5Soft.Http.IHttpRequestOptions.RetryPolicy"/>).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.IHttpRetryPolicy.GetRetryDelay(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            Gets the minimum delay before the next attempt (the throttle may hold the request longer),
+            or null if the request should not be retried.
+            </summary>
+            <param name="failedAttempt">the failed request; <see cref="P:A5Soft.Http.Diagnostics.Context.HttpAttemptContext.Operation"/>
+            gives the previous attempts</param>
+            <returns>the minimum delay before the next attempt, or null - no retry</returns>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.CompositeHttpThrottleRuleProvider">
+            <summary>
+            Asks several rule providers in order and uses the first rule found
+            (e.g. learned rules first, the official ones as a fallback).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.CompositeHttpThrottleRuleProvider.#ctor(A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider[])">
+            <summary>
+            Creates a provider that asks the providers specified in order.
+            </summary>
+            <param name="providers">the providers (null entries are ignored)</param>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.CompositeHttpThrottleRuleProvider.Providers">
+            <summary>
+            The providers, in the order they are asked.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.CompositeHttpThrottleRuleProvider.GetRule(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <inheritdoc />
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice">
+            <summary>
+            An adjustment of a throttle key returned by an <see cref="T:A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor"/>.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.None">
+            <summary>
+            No adjustment.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.#ctor(System.Nullable{System.TimeSpan},System.Nullable{System.Double},System.Nullable{System.TimeSpan})">
+            <summary>
+            Creates a new adjustment.
+            </summary>
+            <param name="pauseFor">pause the key for this time, counted from now; a pause is only ever extended</param>
+            <param name="ratePerSecond">a temporary rate for the key (at most the rule's rate, if it has one)</param>
+            <param name="rateValidFor">how long the temporary rate applies; null - until the next temporary rate
+            or until the key is dropped after being idle</param>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.PauseFor">
+            <summary>
+            Pause the key for this time, counted from now.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.RatePerSecond">
+            <summary>
+            A temporary rate for the key.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.RateValidFor">
+            <summary>
+            How long the temporary rate applies.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.IsNone">
+            <summary>
+            Whether the advice changes nothing.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.HttpThrottleEstimate">
+            <summary>
+            Why the throttle rejected a request and how long it would have had to wait.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleEstimate.LowerBound">
+            <summary>
+            The earliest the request could have been admitted, counted from the rejection (certain:
+            from the pause, the rate and the spacing).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleEstimate.Expected">
+            <summary>
+            The expected wait including concurrency, counted from the rejection
+            (only in the <see cref="F:A5Soft.Http.HttpThrottleRejectMode.WhenLikely"/> mode).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleEstimate.Reason">
+            <summary>
+            What held the request back: "pause", "rate", "spacing" or "concurrency", with an explanation.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleEstimate.Waited">
+            <summary>
+            How long the request had waited in the queue before it was rejected.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule">
+            <summary>
+            The limits a throttle key is enforced with. A rule applies to a host (<see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.BaseUrl"/>),
+            optionally narrowed to an endpoint (<see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.PathTemplate"/>); the most specific matching rule wins.
+            Requests of the same host (or host and endpoint) share one budget.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.DefaultThrottlingCooldown">
+            <summary>
+            The default of <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.ThrottlingCooldown"/>.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.#ctor(System.String,System.String,System.String,System.Nullable{System.Int32},System.Nullable{System.Double},System.Nullable{System.Int32},System.Nullable{System.TimeSpan},System.Nullable{System.TimeSpan})">
+            <summary>
+            Creates a new throttle rule.
+            </summary>
+            <param name="id">a unique id of the rule (written to the logs)</param>
+            <param name="baseUrl">the host the rule applies to, e.g. "https://api.example.com";
+            null - any host (each host still has its own budget)</param>
+            <param name="pathTemplate">the endpoint the rule applies to, e.g. "/orders/{id}"
+            (see <see cref="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.PathTemplate"/>, exact match, case insensitive);
+            null - the whole host</param>
+            <param name="maxConcurrency">the maximum number of requests in flight; null - no limit</param>
+            <param name="ratePerSecond">the maximum average number of requests per second; null - no limit</param>
+            <param name="burst">the number of requests that may be sent at once before the rate applies;
+            null - the rate rounded up (at least 1)</param>
+            <param name="minInterval">the minimum time between two requests; null - none</param>
+            <param name="throttlingCooldown">how long to pause the key when the server answers 429 without
+            throttling instructions; null - <see cref="F:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.DefaultThrottlingCooldown"/>,
+            <see cref="F:System.TimeSpan.Zero"/> - no pause</param>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default">
+            <summary>
+            The rule for hosts without a configured rule: no limits, the default throttling cooldown.
+            The server's throttling instructions (Retry-After, rate limit headers) still apply.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Id">
+            <summary>
+            A unique id of the rule.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.BaseUrl">
+            <summary>
+            The host the rule applies to (normalized, see <see cref="P:A5Soft.Http.Diagnostics.Context.HttpUrlInfo.BaseUrl"/>); null - any host.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.PathTemplate">
+            <summary>
+            The endpoint the rule applies to (normalized: a leading '/', no trailing '/'); null - the whole host.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.MaxConcurrency">
+            <summary>
+            The maximum number of requests in flight; null - no limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.RatePerSecond">
+            <summary>
+            The maximum average number of requests per second; null - no limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Burst">
+            <summary>
+            The number of requests that may be sent at once before the rate applies;
+            null - the rate rounded up (at least 1).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.MinInterval">
+            <summary>
+            The minimum time between two requests; <see cref="F:System.TimeSpan.Zero"/> - none.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.ThrottlingCooldown">
+            <summary>
+            How long to pause the key when the server answers 429 (after translation) without throttling
+            instructions (no Retry-After, no exhausted rate limit budget). Default: 1 second;
+            <see cref="F:System.TimeSpan.Zero"/> turns it off. Server instructions always take precedence.
+            Simultaneous 429s don't add up: each one only extends the pause to its own arrival time
+            plus the cooldown.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Matches(A5Soft.Http.Diagnostics.Context.HttpUrlInfo)">
+            <summary>
+            Whether the rule applies to the URL specified.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Specificity">
+            <summary>
+            How specific the rule is: an endpoint rule (2 or 3) beats a host rule (1), which beats a rule for any host (0).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.ToString">
+            <inheritdoc />
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot">
+            <summary>
+            The state of a throttle key at a point in time.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.Key">
+            <summary>
+            The throttle key (base URL, or base URL and path template).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.Rule">
+            <summary>
+            The rule the key is enforced with.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.InFlight">
+            <summary>
+            The number of requests in flight.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.QueueLength">
+            <summary>
+            The number of requests waiting for admission.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.CurrentRatePerSecond">
+            <summary>
+            The rate currently enforced (the rule's rate, or a lower temporary rate); null - no rate limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.PausedUntilUtc">
+            <summary>
+            Until when the key is paused; null - not paused.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot.AverageDurationMs">
+            <summary>
+            The moving average duration of recent successful requests (0 - none yet).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor">
+            <summary>
+            Reacts to the result of a request by adjusting its throttle key right away (pause, temporary rate).
+            Registered per host for problematic servers (see <see cref="M:A5Soft.Http.HttpService.ConfigureThrottleAdvisor(System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor)"/>);
+            all other hosts use <see cref="T:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor"/>.
+            </summary>
+            <remarks>
+            <para>Called for successes and for failures the server is responsible for
+            (<see cref="P:A5Soft.Http.Diagnostics.Context.HttpOutcome.BlamesServer"/>), outside any lock, from many threads: an implementation must be
+            thread safe and fast. An exception is written to <see cref="T:System.Diagnostics.Trace"/> and ignored.</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor.Advise(A5Soft.Http.Diagnostics.Context.HttpAttemptContext,A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot)">
+            <summary>
+            Gets the adjustment of the throttle key for the request's result.
+            </summary>
+            <param name="attempt">the completed request (before the retry decision)</param>
+            <param name="keyState">the current state of the request's throttle key</param>
+            <returns>the adjustment, or <see cref="F:A5Soft.Http.Diagnostics.Throttling.HttpThrottleAdvice.None"/> (or null)</returns>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider">
+            <summary>
+            Supplies the throttle rule for a request (official limits, or limits learned from log analysis).
+            </summary>
+            <remarks>
+            <para>Called for every request, outside any lock, from many threads: an implementation must be thread
+            safe and fast. Rules must not change once handed out; to change the limits, return a new rule object
+            (e.g. after reloading a rules file, swap the whole rule set). A changed rule is applied to its key with
+            the key's next request; the key's current state (pause, requests in flight) is kept.</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider.GetRule(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            Gets the most specific rule for the request, or null - <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default"/>.
+            </summary>
+            <param name="attempt">the request (only the request part is set)</param>
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor">
+            <summary>
+            The default throttle advisor. It only follows what the server states explicitly; it guesses nothing:
+            <list type="bullet">
+            <item><description>429 (after translation) or 503 with Retry-After: pause the key for that time
+            (a Retry-After of 0 means no pause);</description></item>
+            <item><description>any response whose rate limit headers show an exhausted budget
+            (Remaining = 0 with a reset time): pause the key until the reset;</description></item>
+            <item><description>429 without such instructions: pause the key for the rule's
+            <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.ThrottlingCooldown"/> (1 second by default).</description></item>
+            </list>
+            A 503 without instructions pauses nothing (it is retried as an ordinary transient failure).
+            Derive from it to keep this behaviour and add your own.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor.Advise(A5Soft.Http.Diagnostics.Context.HttpAttemptContext,A5Soft.Http.Diagnostics.Throttling.HttpThrottleSnapshot)">
+            <inheritdoc />
+        </member>
+        <member name="T:A5Soft.Http.Diagnostics.Throttling.StaticHttpThrottleRuleProvider">
+            <summary>
+            Throttle rules fixed in code or configuration; the most specific matching rule wins
+            (the first one of equal specificity).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.StaticHttpThrottleRuleProvider.#ctor(A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule[])">
+            <summary>
+            Creates a provider for the rules specified.
+            </summary>
+            <param name="rules">the rules (null entries are ignored)</param>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.StaticHttpThrottleRuleProvider.#ctor(System.Collections.Generic.IEnumerable{A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule})">
+            <summary>
+            Creates a provider for the rules specified.
+            </summary>
+            <param name="rules">the rules (null entries are ignored)</param>
+        </member>
+        <member name="P:A5Soft.Http.Diagnostics.Throttling.StaticHttpThrottleRuleProvider.Rules">
+            <summary>
+            The rules of the provider.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Diagnostics.Throttling.StaticHttpThrottleRuleProvider.GetRule(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <inheritdoc />
+        </member>
+        <member name="T:A5Soft.Http.ForwardFileSettings">
+            <summary>
+            Settings for <see cref="M:A5Soft.Http.IHttpService.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)"/>.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.ForwardFileSettings.#ctor">
+            <summary>
+            Creates new forward settings.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.ForwardFileSettings.#ctor(System.String[])">
+            <summary>
+            Creates new forward settings with the allowed MIME types specified.
+            </summary>
+            <param name="allowedMimeTypes">MIME types the downloaded file may have</param>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.AllowedMimeTypes">
+            <summary>
+            MIME types the downloaded file may have. Matching is case-insensitive
+            and ignores parameters such as charset. Wildcards "type/*" and "*/*" are supported.
+            Null or empty for all mime types allowed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.DefaultMimeType">
+            <summary>
+            MIME type to use when the download response doesn't specify a Content-Type.
+            It is validated against <see cref="P:A5Soft.Http.ForwardFileSettings.AllowedMimeTypes"/> like any other type.
+            If null and the download has no Content-Type, the operation fails
+            with <see cref="F:A5Soft.Http.HttpFailureKind.ContentType"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.UploadMode">
+            <summary>
+            How the file is uploaded (default - <see cref="F:A5Soft.Http.UploadMode.Raw"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.MultipartFieldName">
+            <summary>
+            Form field name of the file part (default - "file").
+            Used only in the <see cref="F:A5Soft.Http.UploadMode.Multipart"/> mode.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.MultipartFileName">
+            <summary>
+            File name of the file part. Used only in the <see cref="F:A5Soft.Http.UploadMode.Multipart"/> mode.
+            If null, the name is taken from the download's Content-Disposition header, then from the last
+            segment of the download URI, and finally defaults to "file". Directory components are always removed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.DownloadOptions">
+            <summary>
+            Options for the download request (expected status codes, retry
+            policy for download failures, etc.), null for the service defaults.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.UploadOptions">
+            <summary>
+            Options for the upload request (expected status codes, e.g. 201 Created,
+            retry policy for upload failures, etc.), null for the service defaults.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.ForwardFileSettings.AllowChunkedTransfer">
+            <summary>
+            Whether a chunked transfer is allowed when the download has no
+            Content-Length (e.g. it was decompressed). Default: true. If false, such a download fails with.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.ForwardFileSettings.Resolve">
+            <summary>
+            Validates the settings and takes a snapshot of them, so that changes made
+            while the operation runs have no effect.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.ResolvedForwardSettings">
+            <summary>
+            A validated snapshot of <see cref="T:A5Soft.Http.ForwardFileSettings"/>.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Http">
+            <summary>
+            Static facade over <see cref="P:A5Soft.Http.HttpService.Default"/> and request building helpers.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Http.SendAsync(System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request using <see cref="P:A5Soft.Http.HttpService.Default"/>,
+            returns string response, cookies and headers set by the server.
+            </summary>
+            <param name="requestFactory">a method to create an HTTP request to make (invoked per attempt)</param>
+            <param name="options">options for the request execution, null for the service defaults</param>
+            <param name="ct">a cancellation token if any</param>
+            <returns>string response, cookies and headers set by the server</returns>
+        </member>
+        <member name="M:A5Soft.Http.Http.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request using <see cref="P:A5Soft.Http.HttpService.Default"/>
+            and reads the response using a custom method (see <see cref="M:A5Soft.Http.IHttpService.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Http.DownloadAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.IO.Stream}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request using <see cref="P:A5Soft.Http.HttpService.Default"/> and copies the response body
+            to a target stream (see <see cref="M:A5Soft.Http.IHttpService.DownloadAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.IO.Stream}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Http.DownloadToFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.String,A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request using <see cref="P:A5Soft.Http.HttpService.Default"/> and saves the response body
+            to a file (see <see cref="M:A5Soft.Http.Http.DownloadToFileAsync(A5Soft.Http.IHttpService,System.Func{System.Net.Http.HttpRequestMessage},System.String,A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Http.DownloadToFileAsync(A5Soft.Http.IHttpService,System.Func{System.Net.Http.HttpRequestMessage},System.String,A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request and saves the response body to a file.
+            The body is written to "filePath.partial" first and moved to <paramref name="filePath"/>
+            (replacing an existing file) only when the download succeeds, so a failed download
+            never leaves a truncated file behind.
+            Do not download to the same <paramref name="filePath"/> from several calls at once:
+            they share the same ".partial" file, so all but the first one fail
+            with <see cref="F:A5Soft.Http.HttpFailureKind.Target"/>.
+            </summary>
+            <param name="service">an http service to use</param>
+            <param name="requestFactory">a method to create an HTTP request to make (invoked per attempt)</param>
+            <param name="filePath">a path of the file to save the response to</param>
+            <param name="options">options for the request execution, null for the service defaults</param>
+            <param name="ct">a cancellation token if any</param>
+        </member>
+        <member name="M:A5Soft.Http.Http.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)">
+            <summary>
+            Downloads a file and uploads it to another endpoint in a single streaming pass
+            using <see cref="P:A5Soft.Http.HttpService.Default"/> (see <see cref="M:A5Soft.Http.IHttpService.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)"/>).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Http.NewRequest(System.Net.Http.HttpMethod,System.String)">
+            <summary>
+            Creates a new <see cref="T:System.Net.Http.HttpRequestMessage"/> with default config values.
+            </summary>
+            <param name="method">HTTP method to use</param>
+            <param name="url">endpoint url</param>
+            <remarks>The request asks for GZip/Deflate compressed responses (Accept-Encoding),
+            so the handler of the <see cref="T:System.Net.Http.HttpClient"/> that sends it must decompress them
+            (AutomaticDecompression = GZip | Deflate). The built-in <see cref="P:A5Soft.Http.HttpService.Default"/>
+            does; for a supplied client or handler it is the caller's responsibility, otherwise
+            response strings and downloaded files contain compressed bytes.</remarks>
+        </member>
+        <member name="M:A5Soft.Http.Http.AddCookies(System.Net.Http.HttpRequestMessage,System.Collections.Generic.IDictionary{System.String,System.String})">
+            <summary>
+            Adds cookies to the request (merged into an existing Cookie header if any).
+            </summary>
+            <param name="request">an http request to add the cookies for</param>
+            <param name="cookies">cookies to add (Key - cookie name; Value - cookie value)</param>
+            <returns><paramref name="request"/> for method chaining</returns>
+        </member>
+        <member name="M:A5Soft.Http.Http.AddOriginHeader(System.Net.Http.HttpRequestMessage,System.String)">
+            <summary>
+            Adds an Origin header.
+            </summary>
+            <param name="request">request to add the header for</param>
+            <param name="originUrl">header value to add</param>
+            <returns><paramref name="request"/> for method chaining</returns>
+        </member>
+        <member name="M:A5Soft.Http.Http.AddCustomHeader(System.Net.Http.HttpRequestMessage,System.String,System.String)">
+            <summary>
+            Adds a custom header. Content headers (Content-Type, Content-Language, etc.)
+            are added to the request content, so set the content first.
+            </summary>
+            <param name="request">request to add the header for</param>
+            <param name="headerName">header name to add</param>
+            <param name="headerValue">header value to add</param>
+            <returns><paramref name="request"/> for method chaining</returns>
+        </member>
+        <member name="M:A5Soft.Http.Http.ToFormUrlEncodedContent(System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.String}})">
+            <summary>
+            Converts parameters into content formatted as application/x-www-form-urlencoded.
+            </summary>
+            <param name="parameters">parameters to add (Key - name, Value - value)</param>
+            <returns>content with the <paramref name="parameters"/></returns>
+        </member>
+        <member name="M:A5Soft.Http.Http.MoveIntoPlace(System.String,System.String)">
+            <summary>
+            Moves the downloaded file into place without losing an existing file if the move fails.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.HttpException">
+            <summary>
+            Extended exception thrown when an http call fails.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.Url">
+            <summary>
+            URL that the request to failed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.FailureKind">
+            <summary>
+            Why the request failed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.Status">
+            <summary>
+            Http status code returned (if any).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.TranslatedStatus">
+            <summary>
+            Translated Http status code (if any).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.Response">
+            <summary>
+            Http response string (if any), not truncated.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.IsTransient">
+            <summary>
+            Whether the failure is classified as transient.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.RetryAttempts">
+            <summary>
+            How many retry attempts were taken.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpException.RetryNoSoonerThan">
+            <summary>
+            The earliest time, counted from when this exception was created, after which a new call to the
+            same server makes sense. Null if the failure is not transient or nothing suggests a wait.
+            Taken from: the Retry-After of a 429 or 503 (after translation), an exhausted rate-limit budget
+            (until its reset), the remaining pause on the server's throttle key, or the throttle's estimate
+            for a request it rejected.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpException.#ctor(System.String,A5Soft.Http.HttpFailureKind,System.Nullable{System.Int32},System.Nullable{System.Int32},System.String,System.Boolean,System.Int32,System.Exception,System.Int32,System.Nullable{System.TimeSpan},System.String)">
+            <summary>
+            Creates a new Http exception.
+            </summary>
+            <param name="url">an url that failed</param>
+            <param name="failureKind">why the request failed</param>
+            <param name="actualStatus">Http status code returned (if any)</param>
+            <param name="translatedStatus">translated Http status code (if any)</param>
+            <param name="response">Http response string (if any)</param>
+            <param name="isTransient">whether the failure is classified as transient</param>
+            <param name="retryAttempts">how many retry attempts were taken</param>
+            <param name="innerException">actual exception (if any)</param>
+            <param name="maxResponseLengthInMessage">the maximum number of response characters
+            to include in the exception message</param>
+            <param name="retryNoSoonerThan">the earliest time after which a new call makes sense (if known)</param>
+            <param name="detail">a human readable reason to include in the message (if any)</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpException.#ctor(A5Soft.Http.Diagnostics.Context.HttpAttemptContext,System.Nullable{System.TimeSpan})">
+            <summary>
+            Creates the exception for the failed request specified.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.HttpFailureKind">
+            <summary>
+            Describes why an HTTP call failed (see <see cref="P:A5Soft.Http.HttpException.FailureKind"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.StatusCode">
+            <summary>
+            The server responded, but with a status code that is not in
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.ExpectedOkStatusCodes"/> (after any translation).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.Timeout">
+            <summary>
+            The request timed out (<see cref="P:System.Net.Http.HttpClient.Timeout"/>
+            or <see cref="P:A5Soft.Http.IHttpRequestOptions.AttemptTimeout"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.Network">
+            <summary>
+            A network level failure: DNS resolution, refused or reset connection,
+            connection dropped while reading the response body, etc.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.Tls">
+            <summary>
+            A TLS handshake or server certificate validation failure.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.Target">
+            <summary>
+            The response was received, but writing it to the download target failed
+            (disk full, access denied, path not found, etc.).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.ContentType">
+            <summary>
+            The response was received, but its MIME type (Content-Type) is not allowed,
+            or it is missing and no default is set (see <see cref="T:A5Soft.Http.ForwardFileSettings"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpFailureKind.Throttled">
+            <summary>
+            The throttle rejected the request because it could not be sent within
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.MaxThrottleWait"/>; nothing was sent
+            (see <see cref="P:A5Soft.Http.HttpException.RetryNoSoonerThan"/>).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.HttpRequestOptions">
+            <summary>
+            Http request execution options.
+            Default values: all 2xx status codes are a success (a redirect response is a failure unless added to
+            <see cref="P:A5Soft.Http.HttpRequestOptions.ExpectedOkStatusCodes"/>); 3 retries with exponential backoff (1 s, 2 s, 4 s... with ±20% jitter,
+            at most 30 s) on 408, 429, 500, 502, 503 and 504, honouring Retry-After; non idempotent requests (POST, PATCH)
+            are retried after a timeout or a network failure as well; a read without data for 60 s fails;
+            a request waits for throttle admission at most 90 s; no logging.
+            </summary>
+            <remarks>
+            <para>Options are read by every request that uses them, from many threads: configure them once
+            (e.g. at startup) and don't change them afterwards; for a variation, change a <see cref="M:A5Soft.Http.HttpRequestOptions.Clone"/>.</para>
+            <para><see cref="P:A5Soft.Http.HttpRequestOptions.RetryNonIdempotentRequests"/> is set by default: a POST or PATCH that times out is sent
+            again; set it to false for APIs where a repeated request creates duplicates.</para>
+            <para>Map server-specific throttling codes to 429 with <see cref="P:A5Soft.Http.HttpRequestOptions.StatusCodeTranslations"/> or
+            <see cref="P:A5Soft.Http.HttpRequestOptions.StatusCodeTranslator"/> (see <see cref="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)"/>).</para>
+            </remarks>
+        </member>
+        <member name="F:A5Soft.Http.HttpRequestOptions.MaxRetries">
+            <summary>
+            The maximum value of <see cref="P:A5Soft.Http.HttpRequestOptions.Retries"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.Retries">
+            <summary>
+            Gets or sets a number of retry attempts to make (default - 3, range 0 to <see cref="F:A5Soft.Http.HttpRequestOptions.MaxRetries"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.RetryPolicy">
+            <summary>
+            Gets or sets the retry policy (null - <see cref="T:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.MaxRetryDelay">
+            <summary>
+            Gets or sets the maximum time to wait before a retry attempt (default - 30 s). If the server asks
+            for a longer wait (Retry-After), the request is not retried and
+            <see cref="P:A5Soft.Http.HttpException.RetryNoSoonerThan"/> is set.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.RespectRetryAfter">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.AttemptTimeout">
+            <summary>
+            Gets or sets a timeout for a single attempt (including reading the response body), counted from
+            throttle admission; null or a non positive value for no per attempt timeout (default - null).
+            For downloads it covers the whole download, so set it with the file size in mind.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.ReadIdleTimeout">
+            <summary>
+            Gets or sets the maximum time without any data while a response body is read as a stream
+            (default - 60 s); null or a non positive value - no limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.MaxThrottleWait">
+            <summary>
+            Gets or sets the maximum time a request may wait for throttle admission (default - 90 s);
+            null - wait as long as needed; zero - only if it can be admitted at once.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.ThrottleRejectMode">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.Priority">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.ExpectedOkStatusCodes">
+            <summary>
+            Gets or sets a collection of <see cref="T:System.Net.HttpStatusCode"/> that are considered
+            as a valid/expected http response to return (null or empty - all 2xx codes).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.TransientStatusCodes">
+            <summary>
+            Gets or sets a collection of <see cref="T:System.Net.HttpStatusCode"/> that should be retried
+            (null - the default 408, 429, 500, 502, 503 and 504; empty - never retry on a status code).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.RetryNonIdempotentRequests">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.ResponseEncoding">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.MaxErrorResponseLength">
+            <summary>
+            Gets or sets the maximum number of response characters to include
+            in an <see cref="T:A5Soft.Http.HttpException"/> message (default - 2048).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.Logger">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.StatusCodeTranslations">
+            <summary>
+            Gets or sets a static status code translation map (received code - actual code).
+            Map server-specific throttling codes to 429; see
+            <see cref="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.StatusCodeTranslator">
+            <summary>
+            Gets or sets a status code translator that uses the response string;
+            returns null if no translation is needed. Map server-specific throttling signals to 429; see
+            <see cref="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpRequestOptions.TransientExceptionClassifier">
+            <summary>
+            Gets or sets a custom transient exception classifier;
+            returns null to use the default classification.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpRequestOptions.IsTransientException(System.Exception)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.String,System.Net.HttpStatusCode@)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpRequestOptions.Clone">
+            <summary>
+            Creates a (shallow) copy of the options.
+            </summary>
+            <returns>a (shallow) copy of the options</returns>
+        </member>
+        <member name="T:A5Soft.Http.HttpRequestPriority">
+            <summary>
+            The priority of a request waiting for throttle admission: requests with a higher priority
+            are admitted first (see <see cref="P:A5Soft.Http.IHttpRequestOptions.Priority"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpRequestPriority.Interactive">
+            <summary>
+            A request a user is waiting for.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpRequestPriority.Normal">
+            <summary>
+            An ordinary request (default).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpRequestPriority.Background">
+            <summary>
+            A batch or background request.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.HttpResponse">
+            <summary>
+            Encapsulates data returned by an http request.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.#ctor(System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Collections.Generic.IReadOnlyList{System.String}},System.Int32,System.Int32)">
+            <summary>
+            Serialization constructor.
+            </summary>
+            <param name="response">A response string</param>
+            <param name="cookies">Cookies set by the http response (excluding the deleted ones, see <see cref="P:A5Soft.Http.HttpResponse.DeletedCookies"/>)</param>
+            <param name="deletedCookies">Names of the cookies that the http response deleted (Max-Age &lt;= 0 or Expires in the past).</param>
+            <param name="headers">Headers set by the http response (including content headers, case insensitive names);
+            the first value only, Set-Cookie excluded (see <see cref="P:A5Soft.Http.HttpResponse.Cookies"/>).</param>
+            <param name="allHeaders">All headers set by the http response with all their values
+            (including content headers and Set-Cookie, case insensitive names).</param>
+            <param name="statusCode">A response status code as returned by the server.</param>
+            <param name="translatedStatusCode">A response status code after translation by the request options
+            (equals <see cref="P:A5Soft.Http.HttpResponse.StatusCode"/> if not translated).</param>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.Response">
+            <summary>
+            A response string.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.Cookies">
+            <summary>
+            Cookies set by the http response (excluding the deleted ones, see <see cref="P:A5Soft.Http.HttpResponse.DeletedCookies"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.DeletedCookies">
+            <summary>
+            Names of the cookies that the http response deleted (Max-Age &lt;= 0 or Expires in the past).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.Headers">
+            <summary>
+            Headers set by the http response (including content headers, case insensitive names);
+            the first value only, Set-Cookie excluded (see <see cref="P:A5Soft.Http.HttpResponse.Cookies"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.AllHeaders">
+            <summary>
+            All headers set by the http response with all their values
+            (including content headers and Set-Cookie, case insensitive names).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.StatusCode">
+            <summary>
+            A response status code as returned by the server.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.HttpResponse.TranslatedStatusCode">
+            <summary>
+            A response status code after translation by the request options
+            (equals <see cref="P:A5Soft.Http.HttpResponse.StatusCode"/> if not translated).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetHeaderValues(System.String)">
+            <summary>
+            Gets all values of the header specified (case insensitive);
+            an empty list if the response has no such header.
+            </summary>
+            <param name="headerName">a name of the header to get the values for</param>
+            <returns>all values of the header specified</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetRedirectLocation">
+            <summary>
+            Gets a redirect url if the response was a redirect (301, 302, 303, 307 or 308) and
+            the redirect url is specified in the response header Location
+            or in the response body (pattern object moved to &lt;a href="redirectUrl").
+            </summary>
+            <returns>a redirect url or an empty string if the response is not a redirect
+            or the redirect url is not found</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetCookies">
+            <summary>
+            Gets <see cref="P:A5Soft.Http.HttpResponse.Cookies"/> as cloned dictionary (case-sensitive names).
+            </summary>
+            <returns><see cref="P:A5Soft.Http.HttpResponse.Cookies"/> as cloned dictionary</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.MergeCookiesInto(System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>
+            Merges response cookies into an existing cookie dictionary,
+            i.e. removes deleted entries, updates existing entries and adds new ones.
+            </summary>
+            <param name="currentCookies">existing cookie dictionary to merge response cookies into</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetFirstResponseValueBetween(System.String,System.String)">
+            <summary>
+            Gets a (first) response value located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/>.
+            </summary>
+            <param name="startsWith">a text fragment before the value</param>
+            <param name="endsWith">a text fragment after the value</param>
+            <returns>a (first) response value located between text fragments
+            <paramref name="startsWith"/> and <paramref name="endsWith"/>
+            or empty string if no such value</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetResponseValuesBetween(System.String,System.String)">
+            <summary>
+            Gets all response values located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/>.
+            </summary>
+            <param name="startsWith">a text fragment before the value</param>
+            <param name="endsWith">a text fragment after the value</param>
+            <returns>all response values located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/></returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetFirstValueBetween(System.String,System.String,System.String)">
+            <summary>
+            Gets the first value located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/> (case insensitive search).
+            </summary>
+            <returns>the value or an empty string if either fragment is not found</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetLastValueBetween(System.String,System.String,System.String)">
+            <summary>
+            Gets the last value located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/> (case insensitive search).
+            </summary>
+            <returns>the value or an empty string if either fragment is not found</returns>
+        </member>
+        <member name="M:A5Soft.Http.HttpResponse.GetValuesBetween(System.String,System.String,System.String)">
+            <summary>
+            Gets all values located between text fragments <paramref name="startsWith"/>
+            and <paramref name="endsWith"/> (case insensitive search), empty values included.
+            </summary>
+            <returns>all values found</returns>
+        </member>
+        <member name="T:A5Soft.Http.HttpService">
+            <summary>
+            Executes http requests with retries, throttling, status code translation, logging hooks
+            and uniform error handling.
+            </summary>
+            <remarks>
+            <para><b>Usage rules</b></para>
+            <list type="number">
+            <item><description>Every <see cref="T:A5Soft.Http.HttpService"/> must be a singleton for the life of the application.
+            Each instance holds its own <see cref="T:System.Net.Http.HttpClient"/> connection pool and its own throttling state;
+            creating instances per call or per operation exhausts sockets (connections stay in TIME_WAIT)
+            and splits throttling budgets, so a server's limits are exceeded.</description></item>
+            <item><description>Use the static <see cref="P:A5Soft.Http.HttpService.Default"/> service (through the <see cref="T:A5Soft.Http.Http"/> methods)
+            unless a specific host needs a special client (client certificate, proxy, timeout).
+            Configuration common to all hosts (the handler, the client's default request headers
+            such as Expect: 100-continue, default options, throttle rules and advisors) is set once at startup with
+            <see cref="M:A5Soft.Http.HttpService.ConfigureDefault(System.Net.Http.HttpClient,A5Soft.Http.IHttpRequestOptions,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider,System.Collections.Generic.IReadOnlyDictionary{System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor})"/>,
+            <see cref="M:A5Soft.Http.HttpService.ConfigureThrottling(A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider)"/> and
+            <see cref="M:A5Soft.Http.HttpService.ConfigureThrottleAdvisor(System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor)"/>, not by creating new services.</description></item>
+            </list>
+            <para>Throttling state (pauses, rate budgets, temporary rates) belongs to a service instance.
+            Two services calling the same host do not share it; with the rules above that does not happen.</para>
+            <para>On .NET Core / .NET 5+ supply an <see cref="T:System.Net.Http.HttpClient"/> that uses
+            a SocketsHttpHandler with PooledConnectionLifetime set (e.g. 2 minutes), so that DNS changes are
+            picked up.</para>
+            <para>A supplied handler must decompress responses (AutomaticDecompression = GZip | Deflate),
+            because requests made by <see cref="M:A5Soft.Http.Http.NewRequest(System.Net.Http.HttpMethod,System.String)"/> ask for compressed responses;
+            without it response strings and downloaded files would contain compressed bytes.</para>
+            <para>The built-in <see cref="P:A5Soft.Http.HttpService.Default"/> service uses an HttpClientHandler without cookie handling,
+            with GZip/Deflate decompression and without automatic redirects: redirects (3xx) are returned, not
+            followed (add the 3xx codes to <see cref="P:A5Soft.Http.IHttpRequestOptions.ExpectedOkStatusCodes"/> and use
+            <see cref="M:A5Soft.Http.HttpResponse.GetRedirectLocation"/>, or supply a handler that follows them). On Mono based
+            runtimes it also limits the connection lifetime and raises the connection limit per server via
+            ServicePointManager (no effect on .NET Core / .NET 5+).</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.#ctor(System.Net.Http.HttpClient,A5Soft.Http.IHttpRequestOptions,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider,System.Collections.Generic.IReadOnlyDictionary{System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor})">
+            <summary>
+            Creates a new http service that uses the client specified. Create it only for a host that needs
+            a special client, and keep it as a singleton; otherwise use <see cref="P:A5Soft.Http.HttpService.Default"/> (see the class remarks).
+            </summary>
+            <param name="client">an http client to use (not disposed by the service); its handler
+            must decompress GZip/Deflate responses</param>
+            <param name="defaultOptions">default request options, used when a request
+            does not specify its own (null - <see cref="T:A5Soft.Http.HttpRequestOptions"/> defaults)</param>
+            <param name="throttleRules">the throttle rules (null - <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default"/> for all hosts)</param>
+            <param name="throttleAdvisors">throttle advisors for problematic hosts (key: base URL, e.g.
+            "https://api.example.com"); other hosts use <see cref="T:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor"/></param>
+        </member>
+        <member name="P:A5Soft.Http.HttpService.DefaultOptions">
+            <summary>
+            Gets the request options used when a request does not specify its own.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.SendAsync(System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpService.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpService.DownloadAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.IO.Stream}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="P:A5Soft.Http.HttpService.Default">
+            <summary>
+            Gets the default service used by the static <see cref="T:A5Soft.Http.Http"/> methods.
+            Created on first use unless configured by
+            <see cref="M:A5Soft.Http.HttpService.ConfigureDefault(System.Net.Http.HttpClient,A5Soft.Http.IHttpRequestOptions,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider,System.Collections.Generic.IReadOnlyDictionary{System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor})"/>.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ConfigureDefault(System.Net.Http.HttpMessageHandler,A5Soft.Http.IHttpRequestOptions,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider,System.Collections.Generic.IReadOnlyDictionary{System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor})">
+            <summary>
+            Replaces the <see cref="P:A5Soft.Http.HttpService.Default"/> service with one that uses the handler specified.
+            Call once at application startup, before the first request: the previous default service is not
+            disposed, and its throttling state (pauses, temporary rates) is not carried over.
+            </summary>
+            <param name="handler">an http message handler to use (owned by the new default client);
+            must decompress GZip/Deflate responses</param>
+            <param name="defaultOptions">default request options (null - <see cref="T:A5Soft.Http.HttpRequestOptions"/> defaults)</param>
+            <param name="throttleRules">the throttle rules (null - <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default"/> for all hosts)</param>
+            <param name="throttleAdvisors">throttle advisors for problematic hosts (key: base URL)</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ConfigureDefault(System.Net.Http.HttpClient,A5Soft.Http.IHttpRequestOptions,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider,System.Collections.Generic.IReadOnlyDictionary{System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor})">
+            <summary>
+            Replaces the <see cref="P:A5Soft.Http.HttpService.Default"/> service with one that uses the client specified.
+            Call once at application startup, before the first request: the previous default service is not
+            disposed, and its throttling state (pauses, temporary rates) is not carried over.
+            </summary>
+            <param name="client">an http client to use; its handler must decompress GZip/Deflate responses</param>
+            <param name="defaultOptions">default request options (null - <see cref="T:A5Soft.Http.HttpRequestOptions"/> defaults)</param>
+            <param name="throttleRules">the throttle rules (null - <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default"/> for all hosts)</param>
+            <param name="throttleAdvisors">throttle advisors for problematic hosts (key: base URL)</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ConfigureThrottling(A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider)">
+            <summary>
+            Sets the throttle rules of the <see cref="P:A5Soft.Http.HttpService.Default"/> service without replacing its client or options.
+            Intended for application startup; it can also be called later (e.g. to switch providers), in which case
+            the current throttling state is kept and each host picks up its new rule with its next request.
+            </summary>
+            <param name="rules">the throttle rules (null - <see cref="P:A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule.Default"/> for all hosts)</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ConfigureThrottling(A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule[])">
+            <summary>
+            Sets fixed throttle rules of the <see cref="P:A5Soft.Http.HttpService.Default"/> service (see
+            <see cref="M:A5Soft.Http.HttpService.ConfigureThrottling(A5Soft.Http.Diagnostics.Throttling.IHttpThrottleRuleProvider)"/>).
+            </summary>
+            <param name="rules">the throttle rules</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ConfigureThrottleAdvisor(System.String,A5Soft.Http.Diagnostics.Throttling.IHttpThrottleAdvisor)">
+            <summary>
+            Registers a throttle advisor for one host of the <see cref="P:A5Soft.Http.HttpService.Default"/> service (null removes it).
+            All other hosts keep the default <see cref="T:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor"/>. Intended for problematic
+            servers; derive from <see cref="T:A5Soft.Http.Diagnostics.Throttling.ServerSignalsThrottleAdvisor"/> to keep obeying server instructions.
+            </summary>
+            <param name="baseUrl">the host, e.g. "https://api.example.com"</param>
+            <param name="advisor">the advisor; null - back to the default advisor</param>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.ForwardDownloadAsync(System.Net.Http.HttpResponseMessage,A5Soft.Http.Diagnostics.Context.HttpAttemptContext,System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ResolvedForwardSettings,A5Soft.Http.IHttpRequestOptions,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            The MIME check and the upload of a file forwarding attempt; returns the upload context
+            (null if the MIME type was rejected). Sets the download's outcome if the download fails.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.UploadAsync(System.Net.Http.HttpRequestMessage,A5Soft.Http.Diagnostics.Context.HttpAttemptContext,A5Soft.Http.Diagnostics.Context.HttpAttemptContext,A5Soft.Http.Internal.ResponseReadStream,System.Threading.CancellationToken)">
+            <summary>
+            Sends the upload of a file forwarding attempt and sets its outcome (and the download's outcome
+            if the download broke while it was being uploaded).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.WrapContentForIdleTimeoutAsync(System.Net.Http.HttpResponseMessage,System.Nullable{System.TimeSpan})">
+            <summary>
+            Replaces the response content with one whose stream fails a read that receives no data
+            for the idle timeout (the headers are kept).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.GetRetryNoSoonerThan(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            The earliest time after which a new call makes sense: the latest of the server's Retry-After,
+            the reset of an exhausted rate limit budget, the remaining pause of the throttle key and the
+            throttle's estimate for a rejected request; null if the failure is not transient.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.HttpService.EnsureServicePointConfigured(System.Uri)">
+            <summary>
+            https://blogs.msdn.microsoft.com/alazarev/2017/12/29/disposable-finalizers-and-httpclient/
+            Only has effect on runtimes where HttpClientHandler uses ServicePointManager (Mono based):
+            limits the connection lifetime (DNS changes) and raises the connection limit per server
+            (the runtime default of 2 would queue parallel requests invisibly inside the handler).
+            On .NET Core / .NET 5+ use SocketsHttpHandler.PooledConnectionLifetime instead.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.HttpThrottleRejectMode">
+            <summary>
+            When the throttle rejects a request that waits for admission
+            (see <see cref="P:A5Soft.Http.IHttpRequestOptions.MaxThrottleWait"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpThrottleRejectMode.WhenCertain">
+            <summary>
+            Only when the request certainly cannot be admitted within the maximum throttle wait
+            (a pause, the rate or the spacing alone exceed it). Never rejects a request that would have made it.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.HttpThrottleRejectMode.WhenLikely">
+            <summary>
+            Also when the expected wait (including the wait for a concurrency slot, estimated from
+            the average duration of recent requests) exceeds the maximum throttle wait.
+            Rejects earlier, but occasionally a request that would have made it.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.IHttpRequestOptions">
+            <summary>
+            A base interface for http request options.
+            </summary>
+            <remarks>
+            <para>Options are read by every request that uses them, from many threads: configure them once
+            (e.g. at startup) and don't change them afterwards; for a variation, use a copy.</para>
+            </remarks>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.Retries">
+            <summary>
+            Gets a number of retry attempts to make (default - 3).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.ExpectedOkStatusCodes">
+            <summary>
+            A collection of <see cref="T:System.Net.HttpStatusCode"/> that are considered
+            as a valid/expected http response to return.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.TransientStatusCodes">
+            <summary>
+            A collection of <see cref="T:System.Net.HttpStatusCode"/> (after translation) that indicate
+            that the server might recover, i.e. the request should be retried.
+            Keep 429 and 503 in it, so that throttled requests are retried.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.RetryPolicy">
+            <summary>
+            Gets the retry policy; null - <see cref="T:A5Soft.Http.Diagnostics.DefaultHttpRetryPolicy"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.MaxRetryDelay">
+            <summary>
+            Gets the maximum time to wait before a retry attempt. If the server asks for a longer wait
+            (Retry-After), the request is not retried and <see cref="P:A5Soft.Http.HttpException.RetryNoSoonerThan"/> is set.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.RespectRetryAfter">
+            <summary>
+            Gets whether a Retry-After response header (if any) is used
+            to extend the wait time before the next retry attempt.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.AttemptTimeout">
+            <summary>
+            Gets a timeout for a single attempt (including reading the response body), counted from throttle
+            admission; null for no per attempt timeout (<see cref="P:System.Net.Http.HttpClient.Timeout"/> still applies
+            until the response headers are received).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.ReadIdleTimeout">
+            <summary>
+            Gets the maximum time without any data while a response body is read as a stream
+            (<see cref="M:A5Soft.Http.IHttpService.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)"/>, downloads, file forwarding); a read that receives
+            nothing for that long fails as a timeout. Null - no limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.MaxThrottleWait">
+            <summary>
+            Gets the maximum time a request may wait for throttle admission, counted from when it is ready
+            to be sent (after the retry delay); a request that cannot be admitted in time fails with
+            <see cref="F:A5Soft.Http.HttpFailureKind.Throttled"/>. Null - wait as long as needed.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.ThrottleRejectMode">
+            <summary>
+            Gets when the throttle rejects a waiting request (see <see cref="T:A5Soft.Http.HttpThrottleRejectMode"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.Priority">
+            <summary>
+            Gets the priority of the request in the throttle queue.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.RetryNonIdempotentRequests">
+            <summary>
+            Gets whether non idempotent requests (POST, PATCH, etc.) are retried after a network failure
+            or a timeout. Such a request might have been processed by the server already.
+            Retries on transient status codes are not affected by this setting.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.ResponseEncoding">
+            <summary>
+            Gets the text encoding to read the response, null to use the charset of the response
+            (or a byte order mark, or UTF-8 if neither is present). A charset that cannot be resolved
+            fails a successful response with <see cref="T:System.InvalidOperationException"/> (register the code page
+            provider, or set this encoding); an error response falls back to UTF-8.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.MaxErrorResponseLength">
+            <summary>
+            Gets the maximum number of response characters to include in an <see cref="T:A5Soft.Http.HttpException"/> message.
+            The full (error) response is still available in <see cref="P:A5Soft.Http.HttpException.Response"/>.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.IHttpRequestOptions.Logger">
+            <summary>
+            Gets the logger for the requests and operations; null - no logging (and no log data is collected).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.IHttpRequestOptions.IsTransientException(System.Exception)">
+            <summary>
+            Gets whether the exception specified is transient, i.e. the request should be retried.
+            </summary>
+            <param name="exception">a network level exception thrown while executing the request</param>
+            <returns>true if transient, false if not, null to use the default classification</returns>
+        </member>
+        <member name="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)">
+            <summary>
+            Attempts to translate the received HttpStatusCode <paramref name="current"/>
+            to the actual HttpStatusCode <paramref name="translated"/>.
+            </summary>
+            <param name="current">the HttpStatusCode received from a server</param>
+            <param name="translated">the actual HttpStatusCode that the server meant</param>
+            <returns>true if the HttpStatusCode is actually translated</returns>
+            <remarks>
+            <para>Some servers return wrong codes, e.g. <see cref="F:System.Net.HttpStatusCode.InternalServerError"/>
+            instead of <see cref="F:System.Net.HttpStatusCode.GatewayTimeout"/> or similar.</para>
+            <para>Throttling: map every server-specific throttling signal (e.g. 403, 509, or a 200 whose
+            body says "rate limit exceeded") to <see cref="T:System.Net.HttpStatusCode"/> 429 (Too Many Requests).
+            After translation the library treats as throttling: a 429, a 503 that carries throttling
+            instructions (Retry-After, or rate-limit headers with an exhausted budget), and any response
+            with an exhausted rate-limit budget. A 503 without such instructions is an ordinary transient
+            failure (retried, but other calls are not paused); translate it to 429 if, for that server,
+            it always means throttling. Keep 429 and 503 in <see cref="P:A5Soft.Http.IHttpRequestOptions.TransientStatusCodes"/>.</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.String,System.Net.HttpStatusCode@)">
+            <summary>
+            Attempts to translate the received HttpStatusCode <paramref name="current"/>
+            to the actual HttpStatusCode <paramref name="translated"/>.
+            Only applied by methods that read the response as a string.
+            </summary>
+            <param name="current">the HttpStatusCode received from a server</param>
+            <param name="response">the response (string) received from a server</param>
+            <param name="translated">the actual HttpStatusCode that the server meant</param>
+            <returns>true if the HttpStatusCode is actually translated</returns>
+            <remarks><para>Some servers return wrong codes, e.g. <see cref="F:System.Net.HttpStatusCode.InternalServerError"/>
+            instead of <see cref="F:System.Net.HttpStatusCode.GatewayTimeout"/> or similar.</para>
+            <para>Some servers return wrong codes, e.g. <see cref="F:System.Net.HttpStatusCode.OK"/>
+            yet the response string indicates that it is actually an error: <see cref="F:System.Net.HttpStatusCode.InternalServerError"/>,
+            <see cref="F:System.Net.HttpStatusCode.GatewayTimeout"/> or similar; e.g. a 200 OK whose body says
+            "rate limit exceeded" should be translated to 429 (Too Many Requests), so that it is handled
+            as throttling (see <see cref="M:A5Soft.Http.IHttpRequestOptions.TryTranslateHttpStatusCode(System.Net.HttpStatusCode,System.Net.HttpStatusCode@)"/>).</para></remarks>
+        </member>
+        <member name="T:A5Soft.Http.IHttpService">
+            <summary>
+            Executes http requests with retries, status code translation and uniform error handling.
+            </summary>
+            <remarks>
+            <para>Failures are reported as <see cref="T:A5Soft.Http.HttpException"/> (see <see cref="P:A5Soft.Http.HttpException.FailureKind"/>).
+            Cancellation by the caller is reported as <see cref="T:System.OperationCanceledException"/>.
+            Programming errors (invalid arguments, invalid request, exceptions thrown by the callbacks)
+            are not wrapped.</para>
+            <para>The request factory is invoked for every attempt, because a request message
+            (and its content) cannot be sent twice. The request messages are disposed by the service.</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.IHttpService.SendAsync(System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request, returns string response, cookies and headers set by the server.
+            The response body is covered by <see cref="P:System.Net.Http.HttpClient.Timeout"/>.
+            </summary>
+            <param name="requestFactory">a method to create an HTTP request to make (invoked per attempt)</param>
+            <param name="options">options for the request execution, null for the service defaults</param>
+            <param name="ct">a cancellation token if any</param>
+            <returns>string response, cookies and headers set by the server</returns>
+        </member>
+        <member name="M:A5Soft.Http.IHttpService.SendAsync``1(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpResponseMessage,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request and reads the response using a custom method (e.g. deserializes
+            JSON straight from the response stream). The response is passed as soon as the headers
+            are received, so <see cref="P:System.Net.Http.HttpClient.Timeout"/> does not cover reading the body;
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.ReadIdleTimeout"/> fails a read that receives no data for too long,
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.AttemptTimeout"/> limits the whole attempt.
+            </summary>
+            <typeparam name="T">a type of the result</typeparam>
+            <param name="requestFactory">a method to create an HTTP request to make (invoked per attempt)</param>
+            <param name="readResponse">a method to read the response; invoked only for an expected status code;
+            must not dispose the response; network exceptions thrown while reading are retried;
+            must use only the cancellation token it is given, because any
+            <see cref="T:System.OperationCanceledException"/> it throws (other than the caller's cancellation)
+            is reported as a timeout</param>
+            <param name="options">options for the request execution, null for the service defaults</param>
+            <param name="ct">a cancellation token if any</param>
+            <returns>the result of <paramref name="readResponse"/></returns>
+        </member>
+        <member name="M:A5Soft.Http.IHttpService.DownloadAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{System.IO.Stream}},A5Soft.Http.IHttpRequestOptions,System.Threading.CancellationToken)">
+            <summary>
+            Makes an HTTP request and copies the response body to a target stream.
+            Network failures while downloading are retried, failures to write to the target are not
+            (they are reported as <see cref="F:A5Soft.Http.HttpFailureKind.Target"/>). A read that receives no data for
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.ReadIdleTimeout"/> fails as a timeout.
+            </summary>
+            <param name="requestFactory">a method to create an HTTP request to make (invoked per attempt)</param>
+            <param name="openTarget">a method to open (create or truncate) the target stream; invoked
+            once per attempt that gets an expected status code; the stream is disposed by the service</param>
+            <param name="options">options for the request execution, null for the service defaults</param>
+            <param name="ct">a cancellation token if any</param>
+        </member>
+        <member name="M:A5Soft.Http.IHttpService.ForwardFileAsync(System.Func{System.Net.Http.HttpRequestMessage},System.Func{System.Net.Http.HttpRequestMessage},A5Soft.Http.ForwardFileSettings,System.Threading.CancellationToken)">
+            <summary>
+            Downloads a file and uploads it to another endpoint in a single streaming pass,
+            without buffering the file in memory or caching it on disk.
+            </summary>
+            <remarks>
+            <para>The download response stream is used directly as the upload body, so bytes flow
+            from the source to the target through a fixed-size buffer. If the download has no
+            Content-Length (e.g. it was decompressed), the upload is sent with chunked transfer encoding
+            if <see cref="P:A5Soft.Http.ForwardFileSettings.AllowChunkedTransfer"/> is set (a target that requires
+            a Content-Length will reject it); otherwise the operation fails.</para>
+            <para>The MIME type is taken from the download's Content-Type header, or from
+            <see cref="P:A5Soft.Http.ForwardFileSettings.DefaultMimeType"/> if the header is missing, and is validated against
+            <see cref="P:A5Soft.Http.ForwardFileSettings.AllowedMimeTypes"/> before the upload request is created.
+            A rejected type fails with <see cref="F:A5Soft.Http.HttpFailureKind.ContentType"/> and is not retried.</para>
+            <para>Because the source stream can only be read once, a failed attempt (download or upload)
+            repeats the whole operation with new requests from both factories. The retry policy
+            (number of retries, delays, transient status codes and exceptions, retrying non idempotent
+            requests) is taken from the options of the request that failed. Whether a partially uploaded
+            file is left on the target after a failed attempt depends on the target API.</para>
+            <para>Timeouts: the download's <see cref="P:System.Net.Http.HttpClient.Timeout"/> and
+            <see cref="P:A5Soft.Http.IHttpRequestOptions.AttemptTimeout"/> cover only waiting for the download headers.
+            The transfer itself happens while the upload request is sent, so it is covered by
+            <see cref="P:System.Net.Http.HttpClient.Timeout"/> (100 s by default) and the upload options' AttemptTimeout.
+            For large files use a client with an infinite Timeout and set the upload AttemptTimeout instead.</para>
+            <para>A network failure while reading the download during the upload is reported
+            and retried as a download failure (download URL and options); so is a download that sends no data
+            for the download options' <see cref="P:A5Soft.Http.IHttpRequestOptions.ReadIdleTimeout"/>.</para>
+            <para>Logging: each leg is logged by the logger of its own options; the operation by the download
+            options' logger (or the upload options' one if the download options have none).</para>
+            </remarks>
+            <param name="downloadRequestFactory">creates the request that downloads the file
+            (invoked per attempt)</param>
+            <param name="uploadRequestFactory">creates the request that uploads the file: method, URI, headers
+            and, in the multipart mode, optionally a MultipartFormDataContent with other form fields
+            (invoked per attempt)</param>
+            <param name="settings">MIME type validation and upload mode settings</param>
+            <param name="ct">a cancellation token, cancels the transfer in progress as well</param>
+            <exception cref="T:System.ArgumentNullException">a factory or <paramref name="settings"/> is null</exception>
+            <exception cref="T:System.ArgumentException"><paramref name="settings"/> are invalid: an invalid MIME type or pattern,
+            or no multipart field name in the multipart mode</exception>
+            <exception cref="T:System.InvalidOperationException">a factory returned null, the upload request has
+            content that doesn't fit the upload mode, or the download has no Content-Length and
+            <see cref="P:A5Soft.Http.ForwardFileSettings.AllowChunkedTransfer"/> is not set</exception>
+            <exception cref="T:A5Soft.Http.HttpException">the download or upload failed (including
+            <see cref="F:A5Soft.Http.HttpFailureKind.ContentType"/> for a rejected MIME type)</exception>
+            <exception cref="T:System.OperationCanceledException">the operation was cancelled through
+            <paramref name="ct"/></exception>
+        </member>
+        <member name="T:A5Soft.Http.Internal.HttpContentExtensions">
+            <summary>
+            Extension (helper) methods for reading <see cref="T:System.Net.Http.HttpContent"/>.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpContentExtensions.ReadBodyAsStringAsync(System.Net.Http.HttpContent,System.Text.Encoding,System.String)">
+            <summary>
+            Reads a successful response as a string. A charset that cannot be resolved throws
+            <see cref="T:System.InvalidOperationException"/> (unless an encoding is forced).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpContentExtensions.Decode(System.ReadOnlySpan{System.Byte},System.Text.Encoding,System.Boolean)">
+            <summary>
+            Decodes like <see cref="T:System.IO.StreamReader"/>: a byte order mark (if detection is on) selects the encoding,
+            otherwise the encoding's own preamble is skipped.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpContentExtensions.GetCharsetEncoding(System.Net.Http.HttpContent,System.Boolean,System.String)">
+            <summary>
+            Gets the encoding of the response charset: null if there is none (or "none"), so that a byte order mark
+            or UTF-8 is used. A charset that cannot be resolved throws (successful responses) or gives null
+            (error responses).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.HttpDetailsCapture">
+            <summary>
+            Builds <see cref="T:A5Soft.Http.Diagnostics.Context.HttpAttemptDetails"/> for the log: headers, cookies and bodies, with files, streams
+            and binary data as placeholders. Never consumes a stream and never throws.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpDetailsCapture.ReadTextAsync(System.Net.Http.HttpContent,System.Int32)">
+            <summary>
+            Reads the text of a buffered content: keeps at most <paramref name="maxChars"/> characters, counts the rest.
+            The content's stream wraps its byte array (no copy); the text is decoded through a small buffer,
+            so a large body never exists as a whole string.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.HttpExceptionClassifier">
+            <summary>
+            The default classification of the exceptions thrown while executing a request.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExceptionClassifier.IsNetworkException(System.Exception)">
+            <summary>
+            Whether the exception is a network level (or timeout) exception that should be
+            reported as <see cref="T:A5Soft.Http.HttpException"/>. Other exceptions are programming errors
+            and are not wrapped. Cancellation by the caller must be handled before this check.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExceptionClassifier.GetFailureKind(System.Exception)">
+            <summary>
+            Gets the failure kind for a network level exception.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExceptionClassifier.IsTransient(System.Exception)">
+            <summary>
+            Whether the network level exception might be resolved by retrying the request.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.HttpExtensions">
+            <summary>
+            Internal extension (helper) methods for http operations.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExtensions.ResolveDownloadedFileName(System.Net.Http.Headers.ContentDispositionHeaderValue,System.String,System.String)">
+            <summary>
+            Gets the file name: the explicit one, then Content-Disposition, then the last URI segment,
+            then null; directory components removed.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExtensions.CaptureDetailsIfNeededAsync(A5Soft.Http.Diagnostics.Context.HttpAttemptContext,System.Net.Http.HttpRequestMessage,System.Boolean)">
+            <summary>
+            Captures the request and response details for a failed or sampled successful request,
+            while the request still exists. Never throws.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExtensions.LogPendingAttempts(A5Soft.Http.Diagnostics.Context.HttpOperationContext)">
+            <summary>
+            Logs every completed attempt of the operation that has not been logged yet.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.HttpExtensions.FinishOperation(A5Soft.Http.Diagnostics.Context.HttpOperationContext,A5Soft.Http.Diagnostics.IHttpLogger,System.Boolean)">
+            <summary>
+            Logs the pending attempts and the operation, once.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.MimeExtensions">
+            <summary>
+            Extension (helper) methods for working with MIME types.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.MimeExtensions.ResolveMediaType(System.Net.Http.Headers.MediaTypeHeaderValue,System.Net.Http.Headers.MediaTypeHeaderValue,System.Collections.Generic.IEnumerable{System.String},System.String@)">
+            <summary>
+            Gets the MIME type to upload the file with: the download's Content-Type or the default;
+            null (with the reason) if it is missing or not allowed.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.MimeExtensions.NormalizeMimeType(System.String)">
+            <summary>
+            Gets "type/subtype" in lower case without parameters, or null if the value is not
+            a valid MIME type or pattern.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.ResponseReadStream">
+            <summary>
+            Wraps a response body stream that is read while it arrives:
+            <list type="bullet">
+            <item><description>a read that receives no data for the idle timeout fails with an
+            <see cref="T:System.IO.IOException"/> (inner <see cref="T:System.TimeoutException"/>), classified as a timeout;</description></item>
+            <item><description>a read failure is remembered (<see cref="P:A5Soft.Http.Internal.ResponseReadStream.ReadFailure"/>), so that an interrupted
+            download that is forwarded as an upload body is not reported as an upload failure.</description></item>
+            </list>
+            Cancellation by the caller is not recorded as a read failure. The idle timeout applies to asynchronous
+            reads, on runtimes that cancel response stream reads.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.ResponseReadStream.GetReadToken(System.Threading.CancellationToken)">
+            <summary>
+            Gets the token for a read: the idle timer, linked with the caller's token if it can be cancelled.
+            The linked source is created once per caller token, not per read.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.StreamExtensions">
+            <summary>
+            Extension (helper) methods for stream operations.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.TargetStreamException">
+            <summary>
+            Marks an exception thrown by the download target (as opposed to the network).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.KeyedHttpThrottle">
+            <summary>
+            The throttle of an <see cref="T:A5Soft.Http.HttpService"/>: admits requests per key (host, or host and endpoint)
+            according to the key's rule, the server's instructions (through the key's advisor) and the retry delay.
+            </summary>
+            <remarks>
+            <para>Each key has its own lock, held only for short calculations, never during network activity
+            and never while calling user code (rule providers, advisors). Admitted requests continue on another
+            thread (the admission task runs continuations asynchronously). Times are monotonic ticks, so a system
+            clock change does not affect pauses or rates.</para>
+            </remarks>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.TryAcquireAsync(A5Soft.Http.Diagnostics.Context.HttpAttemptContext,System.Threading.CancellationToken)">
+            <summary>
+            Waits for admission of the request. Returns a lease, or null if the request was rejected
+            (the attempt's outcome is then <see cref="F:A5Soft.Http.Diagnostics.Context.HttpOutcomeKind.Throttled"/>). Cancellation by the caller
+            throws <see cref="T:System.OperationCanceledException"/>.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.GetOrAddState(System.String,System.String,A5Soft.Http.Diagnostics.Throttling.HttpThrottleRule)">
+            <summary>
+            A separate method so that the factory's closure is allocated only for a new key, not per request.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.Pump(A5Soft.Http.Internal.KeyState,System.Boolean)">
+            <summary>
+            Admits whoever can go now, rejects whoever cannot make it, and schedules the next wake-up.
+            Called under the state's lock on every event that can change the situation; O(queue length).
+            </summary>
+            <param name="state">the key state</param>
+            <param name="checkRejections">whether to check the deadlines of the queued requests: needed when
+            their estimates can get worse (an arrival, a pause, a lower rate, time passing to a deadline);
+            not after a release or a cancellation, which can only make them better</param>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.RejectHopeless(A5Soft.Http.Internal.KeyState,System.Int64)">
+            <summary>
+            Rejects the queued requests that cannot be admitted before their deadline. One pass, O(queue length):
+            the queue positions are counted as it goes, and the kept requests are compacted in place.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.EstimateLowerBound(A5Soft.Http.Internal.KeyState,A5Soft.Http.Internal.Waiter,System.Int32,System.Int64,System.String@)">
+            <summary>
+            The earliest moment the waiter could be admitted: from the pause, the spacing and the rate only
+            (concurrency slots could free up at any moment), counting only the requests ahead of it that may go
+            now (they certainly go first), so the bound is certain.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.EstimateExpected(A5Soft.Http.Internal.KeyState,System.Int32,System.Int64)">
+            <summary>
+            The lower bound plus the expected wait for a concurrency slot, from the average duration of
+            recent requests; <paramref name="ahead"/> - the number of requests ahead of it in the queue.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.Complete(A5Soft.Http.Internal.KeyState,A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            Asks the key's advisor about the request's result and applies the advice.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.GetRemainingPause(System.String)">
+            <summary>
+            The time left of the key's pause, if any.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyedHttpThrottle.RemoveIdleKeys">
+            <summary>
+            Drops keys that have been idle (no queue, nothing in flight, no pause) for 10 minutes,
+            so the state dictionary cannot grow without limit.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.KeyState">
+            <summary>
+            The state of a throttle key. All members are accessed under <see cref="F:A5Soft.Http.Internal.KeyState.Lock"/>.
+            Times are monotonic ticks (see <see cref="M:A5Soft.Http.Internal.KeyedHttpThrottle.Now"/>).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.KeyState.IsRemoved">
+            <summary>
+            Set when an idle key is dropped; a request that got the state just before must take a new one.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.KeyState.EffectiveRate(System.Int64)">
+            <summary>
+            The rate currently enforced: the rule's rate, lowered by a temporary rate while it applies.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.ThrottleLease">
+            <summary>
+            The permission to send a request, from admission until the request ends. Holds a concurrency slot
+            of the key and the attempt's cancellation token (the caller's token plus the attempt timeout,
+            counted from admission). Dispose releases both.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.ThrottleLease.Token">
+            <summary>
+            The token to send the request with: the caller's token plus the attempt timeout.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.ThrottleLease.StopTimeout">
+            <summary>
+            Stops the attempt timeout (file forwarding: the transfer is covered by the upload's timeouts).
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.ThrottleLease.ReleaseSlot">
+            <summary>
+            Releases the concurrency slot before the lease ends (file forwarding: after the download's headers,
+            so that a shared key cannot deadlock); the rate was counted at admission.
+            </summary>
+        </member>
+        <member name="M:A5Soft.Http.Internal.ThrottleLease.Complete(A5Soft.Http.Diagnostics.Context.HttpAttemptContext)">
+            <summary>
+            Reports the result of the request to the throttle (asks the key's advisor).
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.Internal.Waiter">
+            <summary>
+            A request waiting for throttle admission. All fields except the admission task are accessed
+            under the lock of the key state.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.Waiter.NotBeforeTicks">
+            <summary>
+            Not to be admitted before this time (the retry delay).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.Waiter.DeadlineTicks">
+            <summary>
+            NotBefore + the maximum throttle wait; long.MaxValue - no limit.
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.Waiter.Sequence">
+            <summary>
+            The arrival order (ties of priority are admitted in arrival order).
+            </summary>
+        </member>
+        <member name="P:A5Soft.Http.Internal.Waiter.Admission">
+            <summary>
+            Completed with a lease on admission, with null on rejection, cancelled on cancellation.
+            Continuations run asynchronously, so they never run inside the key's lock.
+            </summary>
+        </member>
+        <member name="T:A5Soft.Http.UploadMode">
+            <summary>
+            How a file is uploaded (e.g. see <see cref="P:A5Soft.Http.ForwardFileSettings.UploadMode"/>).
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.UploadMode.Raw">
+            <summary>
+            The file is the raw request body with the resolved Content-Type.
+            </summary>
+        </member>
+        <member name="F:A5Soft.Http.UploadMode.Multipart">
+            <summary>
+            The file is a part of a multipart/form-data body.
+            </summary>
+        </member>
+    </members>
+</doc>
