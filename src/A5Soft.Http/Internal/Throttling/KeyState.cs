@@ -76,7 +76,11 @@ namespace A5Soft.Http.Internal
 
         public double Capacity(long now)
         {
-            var rate = EffectiveRate(now);
+            return CapacityForRate(EffectiveRate(now));
+        }
+
+        private double CapacityForRate(double? rate)
+        {
             if (!rate.HasValue) return 1;
             return Rule.Burst ?? Math.Max(1, Math.Ceiling(rate.Value));
         }
@@ -84,14 +88,16 @@ namespace A5Soft.Http.Internal
         public void Refill(long now)
         {
             var rate = EffectiveRate(now);
+            var capacity = CapacityForRate(rate);
+
             if (rate.HasValue && now > LastRefillTicks)
             {
                 var elapsedSeconds = (now - LastRefillTicks) / (double)TimeSpan.TicksPerSecond;
-                Tokens = Math.Min(Capacity(now), Tokens + elapsedSeconds * rate.Value);
+                Tokens = Math.Min(capacity, Tokens + elapsedSeconds * rate.Value);
             }
             else if (!rate.HasValue)
             {
-                Tokens = Capacity(now);
+                Tokens = capacity;
             }
 
             LastRefillTicks = now;
@@ -129,6 +135,25 @@ namespace A5Soft.Http.Internal
             HasSent = true;
             LastSendTicks = now;
             LastActivityTicks = now;
+        }
+
+        public bool TryAdmit(long now)
+        {
+            if (now < PausedUntilTicks) return false;
+            if (Rule.MaxConcurrency.HasValue && InFlight >= Rule.MaxConcurrency.Value) return false;
+            if (Rule.MinInterval > TimeSpan.Zero && HasSent && now < LastSendTicks + Rule.MinInterval.Ticks)
+                return false;
+
+            var effectiveRate = EffectiveRate(now);
+            if (effectiveRate.HasValue && Tokens < 1 - TokenEpsilon) return false;
+
+            if (effectiveRate.HasValue) Tokens = Math.Max(0, Tokens - 1);
+            InFlight++;
+            HasSent = true;
+            LastSendTicks = now;
+            LastActivityTicks = now;
+
+            return true;
         }
 
         public void Enqueue(Waiter waiter)

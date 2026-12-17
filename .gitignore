@@ -1,0 +1,12 @@
+/src/.vs
+/src/A5Soft.Http.Logging.Dal.Tests/bin
+/src/A5Soft.Http.Logging.Dal.Tests/obj
+/src/A5Soft.Http.Logging.Dal/bin
+/src/A5Soft.Http.Logging.Dal/obj
+/src/A5Soft.Http.RealWorldTestConsole/bin
+/src/A5Soft.Http.RealWorldTestConsole/obj
+/src/A5Soft.Http.Test/bin
+/src/A5Soft.Http.Test/obj
+/src/A5Soft.Http/bin
+/src/A5Soft.Http/obj
+src/.vs/A5Soft.Http/DesignTimeBuild/.dtbcache.v2

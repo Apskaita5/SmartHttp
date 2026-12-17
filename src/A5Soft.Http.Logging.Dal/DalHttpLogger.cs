@@ -155,7 +155,8 @@ namespace A5Soft.Http.Logging.Dal
         private async Task WriteBatchAsync(List<object> batch)
         {
             // rows by month; an operation and its attempts go to the month the operation started
-            var months = new SortedDictionary<DateTime, (List<HttpAttemptRecord> Attempts, List<HttpOperationRecord> Operations)>();
+            var months
+                = new SortedDictionary<DateTime, (List<HttpAttemptRecord> Attempts, List<HttpOperationRecord> Operations)>();
             foreach (var item in batch)
             {
                 try

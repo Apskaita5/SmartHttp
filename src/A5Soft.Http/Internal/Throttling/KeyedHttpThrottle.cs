@@ -140,9 +140,8 @@ namespace A5Soft.Http.Internal
                     if (0 == state.Queue.Count && notBeforeTicks <= now)
                     {
                         state.Refill(now);
-                        if (state.CanSendNow(now))
+                        if (state.TryAdmit(now))
                         {
-                            state.Admit(now);
                             lease = CreateLease(state, options.AttemptTimeout, ct, now, now);
                             break;
                         }
@@ -220,9 +219,8 @@ namespace A5Soft.Http.Internal
                 // once a shared limit is hit, nobody else can go
                 if (!blocked && waiter.NotBeforeTicks <= now)
                 {
-                    if (state.CanSendNow(now))
+                    if (state.TryAdmit(now))
                     {
-                        state.Admit(now);
                         waiter.Admission.TrySetResult(CreateLease(state, waiter.AttemptTimeout, waiter.CallerToken,
                             waiter.EnqueuedTicks, now));
                         continue;
